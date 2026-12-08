@@ -67,7 +67,7 @@ Una ejecución puede cortarse en cualquier momento, y tu informe solo se guarda 
    ```bash
    { git -c core.quotepath=off diff --name-only --relative <commit-base> -- . ':(exclude).magents/tareas'; git -c core.quotepath=off ls-files --others --exclude-standard -- . ':(exclude).magents/tareas'; } | sort -u | while IFS= read -r f; do if [ -e "$f" ]; then sha256sum "$f"; else echo "borrado  $f"; fi; done
    ```
-2. Empieza `progreso.md` con la versión de PHP. Cada criterio, caso límite, regresión o vista móvil es un bloque. Al terminarlo, tras comprobar consola, red y logs, añade una línea, sin secretos: `<bloque> | PASA, FALLA o PARCIAL | lo obtenido | capturas`.
+2. Empieza `progreso.md` con la versión de PHP y el punto de partida del log de errores de PHP (número de líneas o hora, según «Logs del entorno» de `magents-normas`). Al retomar, sigue usando ese punto. Cada criterio, caso límite, regresión o vista móvil es un bloque. Al terminarlo, tras comprobar consola, red y logs, añade una línea, sin secretos: `<bloque> | PASA, FALLA o PARCIAL | lo obtenido | capturas`.
 
 **Si se retoma:** si continúas tú mismo tras un corte, usa tu propio `progreso.md`, sin cambiar de carpeta. Si el prompt indica una ejecución anterior de esta misma iteración, usa la suya. En ambos casos:
 
@@ -120,7 +120,7 @@ Al terminar cada bloque comprueba también:
 
 - Consola sin errores nuevos.
 - Red sin respuestas 4xx/5xx inesperadas.
-- Logs de PHP sin avisos nuevos (`Warning`, `Notice`, `Fatal error`, `Deprecated`), con el comando de `.magents/proyecto.md`. El entorno generado no los muestra en la página. Si no puedes leer los logs, indícalo en «Sin probar».
+- Logs de PHP sin avisos nuevos (`Warning`, `Notice`, `Fatal error`, `Deprecated`) desde el punto de partida de `progreso.md`, con el comando de `.magents/proyecto.md`. Las líneas anteriores no son de tus pruebas: si «Log del entorno» de `desarrollo-<n>.md` no las explica, menciónalas en «Consola, red y logs», sin que cuenten como fallo. El entorno generado no los muestra en la página. Si no puedes leer los logs, indícalo en «Sin probar».
 - Página sin avisos de PHP, por si el entorno propio del proyecto sí los muestra.
 
 **Mira las capturas:** en lo que dependa de cómo se ve, como la maquetación, la vista móvil, solapamientos, textos cortados o colores, abre con `Read` la captura que vas a citar y descríbela antes de marcar `PASA`. Medir posiciones o leer el DOM no basta: pueden cuadrar y la página verse mal.

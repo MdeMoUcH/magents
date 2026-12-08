@@ -8,7 +8,7 @@ user-invocable: false
 
 ## Antes de escribir
 
-Lee `triaje.md`, `.magents/proyecto.md` y los archivos que vas a tocar. No modifiques las rutas de «Rutas que no se deben tocar»: si la tarea lo exige, termina con `BLOQUEADO`. Si vienes de un rechazo, lee el informe: arregla **todos** los hallazgos bloqueantes y busca el mismo fallo en el resto de tu cambio. Si un hallazgo te parece erróneo, no lo ignores: explica por qué en tu informe.
+Lee `triaje.md`, `.magents/proyecto.md` y los archivos que vas a tocar. Antes del primer cambio, anota el punto en que está el log de errores de PHP (número de líneas o hora), con el comando de `proyecto.md`. No modifiques las rutas de «Rutas que no se deben tocar»: si la tarea lo exige, termina con `BLOQUEADO`. Si vienes de un rechazo, lee el informe: arregla **todos** los hallazgos bloqueantes y busca el mismo fallo en el resto de tu cambio. Si un hallazgo te parece erróneo, no lo ignores: explica por qué en tu informe.
 
 ## Al escribir
 
@@ -36,6 +36,7 @@ Lee `triaje.md`, `.magents/proyecto.md` y los archivos que vas a tocar. No modif
 1. `php -l` sobre cada archivo PHP cambiado, como indica «`php -l`» de `magents-normas`.
 2. Ejecuta los tests y el análisis estático definidos en `.magents/proyecto.md`, si los hay.
 3. Revisa tu diff completo y quita lo que no sea de la tarea.
+4. Mira el log de errores de PHP con el comando de `.magents/proyecto.md`, desde el punto que anotaste al empezar (hora o número de líneas, según «Logs del entorno» de `magents-normas`). El entorno sigue sirviendo mientras editas, y su healthcheck puede dejar errores pasajeros con un archivo a medias, como una clase que aún no existe. Pide después la página afectada con el código terminado y comprueba que no se repiten. Anótalo en «Log del entorno».
 
 Usa git solo para consultar: los commits los hace el usuario. No afirmes que algo funciona si no lo has ejecutado.
 
@@ -53,6 +54,8 @@ Decisión, alternativa descartada y motivo
 (desde la iteración 2: cada hallazgo y cómo se resolvió, o por qué se discute)
 ## Comprobaciones ejecutadas
 Comando y resultado real
+## Log del entorno
+(punto en que lo dejas, en líneas o con la hora, y cada línea aparecida durante tu trabajo con su causa y si se repite con el código terminado; o «Sin líneas nuevas»)
 ## Pasos adicionales para probar
 SQL a aplicar, configuración...
 ## Problemas ajenos detectados
