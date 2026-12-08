@@ -164,6 +164,7 @@ Crea la carpeta de evidencia antes de lanzar `probador`. Si ya tiene contenido d
 
 Antes de lanzar `documentador`, borra `.magents/tareas/<id>/tmp/`, salvo lo que un informe pida conservar, para que la ficha describa lo que queda de verdad. De su informe:
 
+- **Encargos del triaje no hechos**: si «Encargos del triaje» del informe tiene alguno sin hacer, enséñaselo al usuario con el motivo. No es un rechazo.
 - **Observaciones sin contrastar**: enséñaselas siempre al usuario, aunque el flujo haya terminado. Pueden ser un defecto que las pruebas no vieron.
 - **Documentación del proyecto pendiente**: enséñasela con el texto propuesto y pregúntale con AskUserQuestion si se aplica ahora o queda como deuda. Si se aplica, anótalo en el historial, lanza `desarrollador` en una iteración nueva por decisión del usuario, no por rechazo, solo con esos cambios, y sigue «Iteraciones por decisión del usuario». Si queda como deuda, anótalo en el historial.
 

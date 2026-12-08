@@ -896,7 +896,12 @@ class Analizador {
         if (destino) { this.comprobarDinamica(destino, `docker ${sub}`); this.comprobarEscritura(destino.texto, true); }
       }
     }
-    if (/^(rm|rmi)$/.test(sub)
+    // Un contenedor desechable propio que quedó parado (sin --rm) sí se puede eliminar, por su nombre completo.
+    if (sub === 'rm' || (sub === 'container' && /^(rm|remove)$/.test(accion))) {
+      this.eliminarDesechables(argumentos.slice(sub === 'container' ? 2 : 1));
+      return undefined;
+    }
+    if (sub === 'rmi'
       || (/^(system|image|volume|container|network|builder|buildx)$/.test(sub) && /^(prune|rm|remove)$/.test(accion))) {
       bloquea(`docker ${sub} ${accion} no está permitido a los agentes: usa docker compose sobre este entorno`);
     }
@@ -1083,6 +1088,23 @@ class Analizador {
     for (const a of objetivos) {
       if (a.dinamica || !propios.es(a.texto)) {
         bloquea(`docker ${accion} solo se permite sobre contenedores de este proyecto, por su nombre completo: los tuyos se llaman ${propios.nombre}_tmp-<algo> y los del entorno ${propios.nombre}-<servicio>-<n>; ${a.texto || 'una variable'} no lo es. Si es tuyo y está colgado, indícalo en tu informe para que lo pare el usuario`);
+      }
+    }
+  }
+
+  // docker rm solo sobre los desechables propios (<nombre>_tmp-<algo>); los del entorno se gestionan con docker compose.
+  eliminarDesechables(argumentos) {
+    const propios = this.contenedores();
+    const objetivos = [];
+    for (const a of argumentos) {
+      if (!a.dinamica && /^(-f|--force|-v|--volumes|-fv|-vf)$/.test(a.texto)) continue;
+      if (a.texto.startsWith('-') && !a.dinamica) bloquea(`docker rm ${a.texto} no está permitido; usa solo -f o -v`);
+      objetivos.push(a);
+    }
+    if (!objetivos.length) bloquea('docker rm sin contenedor no se puede verificar');
+    for (const a of objetivos) {
+      if (a.dinamica || !propios.desechable.test(a.texto)) {
+        bloquea(`docker rm solo se permite sobre tus contenedores desechables, por su nombre completo (${propios.nombre}_tmp-<algo>); ${a.texto || 'una variable'} no lo es. Los del entorno se gestionan con los scripts de .magents/scripts/`);
       }
     }
   }
