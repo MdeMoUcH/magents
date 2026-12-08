@@ -1,33 +1,56 @@
 # Actualizar CFW y migrar webs a CFW
 
-Complementa a `SKILL.md`: sus reglas siguen valiendo aquí.
+Complementa a `SKILL.md`: sus reglas siguen valiendo aquí. Los pasos de git y despliegue están en `INSTALACION.md` («Crear un sitio», «Actualizar un sitio»), y lo que cambia en cada versión, en `MIGRACION.md`. Esta guía dice cómo llevarlo a tareas de magents y qué comprobar.
 
 ## Actualizar una web que ya comparte historia con CFW
 
-Es una web creada como clon de CFW, con el remoto `cfw`. El usuario hace `git fetch cfw` y `git merge <etiqueta>`; los agentes no escriben en git. La tarea empieza con el `merge` ya hecho y sin confirmar, o confirmado como commit base:
+Es una web creada como clon de CFW, con el remoto `cfw` («Crear un sitio» de `INSTALACION.md`). El usuario hace `git fetch cfw` y `git merge <etiqueta>`, y resuelve los conflictos; los agentes no escriben en git. La tarea empieza con el `merge` ya hecho y sin confirmar, o confirmado como commit base:
 
-1. Lee en `MIGRACION.md` los apartados de todas las versiones entre la anterior y la nueva.
-2. Por cada fichero de `general` copiado a `specific` (lista en «CFW» de `proyecto.md`), compara la copia con el nuevo original y lleva a la copia lo que haya cambiado, o propón eliminar la copia si ya no hace falta.
-3. Aplica lo que `MIGRACION.md` pida a la configuración, el `.htaccess`, el esquema y los estáticos del sitio. Los cambios de esquema van como `.sql` en `despliegue/` de la tarea: `/tarea` los aplica al terminar a la BD con los datos del usuario, y él los aplica también en producción.
-4. Actualiza la versión en «CFW» de `proyecto.md`.
+1. Lee en `MIGRACION.md` los apartados de todas las versiones posteriores a la de la web, hasta la nueva incluida, empezando por la más antigua. Cada punto que afecte a la web va al plan, con su criterio de aceptación; los que no le afecten, al informe con el motivo.
+2. Repasa los archivos que adapta el sitio fuera de `specific` («Archivos que revisar a mano» de cada versión), aunque git no diera conflicto.
+3. Por cada copia entera de un archivo de `general` en `specific` (lista en «CFW» de `proyecto.md`; busca también las que no estén), propón rehacerla como subclase de su base `…CFW`, con solo sus diferencias, o eliminarla si CFW ya lo trae. Si se queda como copia, lleva a ella lo que haya cambiado en el original.
+4. Comprueba las clases, páginas y funciones de la web contra los nombres reservados y las funciones globales nuevas de `MIGRACION.md`: una coincidencia da un error fatal.
+5. Añade a `config/config.ini` las claves de «Claves nuevas de `config/config.ini`» de cada versión.
+6. Los cambios de esquema van como `.sql` en `despliegue/` de la tarea: `/tarea` los aplica al terminar a la BD con los datos del usuario, y él los aplica también en producción. Si la web tiene `cfw/specific/sql/`, van además allí, con el número siguiente.
+7. Actualiza la versión en «CFW» de `proyecto.md`.
 
 Los criterios de aceptación incluyen lo que la web ya hacía: ver «Inventario».
 
 ## Migrar una web a CFW
 
-Vale igual para una web con un CFW anterior que para una sin framework: no se actualiza sobre su código. Se parte de un clon del CFW actual y se trae lo que la web hace.
+Vale igual para una web con un CFW anterior que para una sin framework: no se actualiza sobre su código. Se parte de un clon del CFW actual y se trae lo que la web hace. Es también lo que indica `INSTALACION.md` para un sitio 1.x que no comparte historia con CFW.
 
 - **Punto de partida**: el proyecto es un clon de CFW en una etiqueta, con magents instalado. La web de origen está copiada, solo para leerla, en `.magents/origen/`, y el volcado de su base de datos en `.magents/entorno/bd-inicial/`, de donde lo carga el entorno. `copiar-revision.sh` no copia ninguna de las dos carpetas. Si falta, pídela: no salgas de la carpeta a buscarla.
 - **No cabe en una tarea.** La primera tarea es el inventario y el plan por etapas, sin tocar código. Cada etapa es después una `/tarea`.
 - **Nada del origen se copia tal cual**: se reescribe como página, ORM, plantilla y textos de `specific`, con las reglas de `DESARROLLO.md`. Tampoco se arrastran sus mecanismos de sesión, acceso, contraseñas o subida de archivos: se usan los de CFW.
 
-### Si el origen lleva un CFW anterior
+### Si el origen lleva un CFW anterior (1.x)
 
-- **Qué cambió en su núcleo.** El origen no trae la versión de su CFW ni comparte historia con el actual. Compara su `cfw/general/`, su `index.php` y su `.htaccess` con los del proyecto, fichero a fichero, y separa tres cosas: lo que es solo antigüedad (CFW lo cambió después), lo que la web modificó a propósito en el núcleo y lo que no se sabe. Lo segundo entra en el inventario; lo tercero es una duda. Si el usuario dispone del CFW de aquella época, pídeselo en `.magents/origen-cfw/`: con él la separación es exacta.
-- **Su `specific` no se copia entero.** Cada página, clase, ORM, plantilla y texto se revisa contra `MIGRACION.md` y `DESARROLLO.md`: constructores que deben llamar a `exigirAdmin()` o `exigirUsuario()`, formularios sin `csrf`, contraseñas enviadas en md5 o en claro, datos pintados sin escapar según su contexto («Plantillas» de `DESARROLLO.md`), `menu.php` de idiomas y copias de ficheros de `general` que ya no coinciden con el actual.
-- **Sus copias de ficheros de `general`** se rehacen sobre el fichero actual, llevando solo el cambio que la web necesitaba, o se eliminan si CFW ya lo trae.
-- **Usuarios**: las contraseñas en md5 valen tal cual y se convierten en el primer login. Comprueba el tamaño de la columna `pass` y el valor de `activo`, que ahora se exige para entrar.
-- **PHP**: el origen puede usar sintaxis o funciones que PHP 8.2 ya no admite. Lo que se traiga se pasa por `php -l` con la versión del proyecto, y los avisos de `Deprecated` del log cuentan.
+El origen no trae `cfw/general/VERSION` ni comparte historia con el CFW actual. El guion de comprobación es «2.0.0 (desde 1.x)» de `MIGRACION.md`: cada punto se mira en el origen, y lo que le afecte entra en el inventario con su id o es una duda. Lo que más suele romper:
+
+- **Qué cambió en su núcleo.** Compara su `cfw/general/`, su `index.php` y su `.htaccess` con los del proyecto, fichero a fichero, y separa tres cosas: lo que es solo antigüedad (CFW lo cambió después), lo que la web modificó a propósito en el núcleo y lo que no se sabe. Lo segundo entra en el inventario; lo tercero es una duda. Si el usuario dispone del CFW de aquella época, pídeselo en `.magents/origen-cfw/`: con él la separación es exacta.
+- **Configuración.** `cfw/config.ini` desaparece: lo del sitio va a `config/config.ini` y lo de cada servidor a `config/config-servidor.ini` («Archivos que revisar a mano»). Revisa los valores contra la sintaxis que admite `comprobarIni`, que ignora entero un archivo que no reconoce, y `urlbase` sin barra final con plantillas que añaden `/`.
+- **Páginas.**
+  - Cada clase de página va declarada en su propio archivo de `pages/`, con el nombre del archivo: si no, da 404.
+  - Las páginas con sesión llevan `implements PaginaUsuario`; las de administración heredan de `AdminHelper` o implementan `PaginaAdmin`.
+  - El constructor llama a `parent::__construct()`.
+  - Una página de `general` redefinida se rehace sobre su base (`mainCFW`, `usersCFW`…).
+  - Los métodos públicos se pueden llamar por URL: lo que no deba serlo, `protected`.
+- **Clases y ORM copiados.**
+  - Un `Page` copiado de 1.x da un error fatal en las páginas de `AdminHelper` y en las `PaginaUsuario`.
+  - Un `AppConf` copiado no lee `config/`.
+  - Un `Form` copiado pinta `id=""`.
+  - Cada copia se rehace como subclase de su base, con solo el cambio que la web necesitaba, o se elimina si CFW ya lo trae.
+- **Nombres y funciones.** Clases, páginas y funciones del origen contra los nombres reservados y las funciones globales nuevas (`t`, `pass_valida`, `intentos_*`…), y las propiedades dinámicas, que PHP 8.2 marca como `Deprecated`.
+- **Su `specific` no se copia entero.** Cada página, clase, ORM, plantilla y texto se revisa contra `MIGRACION.md` y `DESARROLLO.md`:
+  - formularios sin `csrf`;
+  - contraseñas enviadas en md5 o en claro;
+  - datos pintados sin escapar según su contexto («Plantillas» de `DESARROLLO.md`);
+  - `menu.php` de idiomas, que ya no se carga;
+  - JS o CSS que busque campos de `Form` por id;
+  - librerías que el núcleo cargaba desde `specific/utils/`.
+- **Usuarios.** Las contraseñas en md5 valen tal cual y se convierten en el primer login. El esquema de `usuarios` cambia (`pass` a `varchar(255)`, columna `email_activo` con índice único, `activo` exigido para entrar): sigue los pasos de `db.sql` en «Archivos que revisar a mano», que incluyen comprobar antes los emails repetidos entre usuarios no borrados. Si el volcado trae el administrador `m@m.es` del `db.sql` antiguo, es una duda para el usuario.
+- **PHP.** El origen puede usar sintaxis o funciones que PHP 8.2 ya no admite. Lo que se traiga se pasa por `php -l` con la versión del proyecto, y los avisos de `Deprecated` del log cuentan.
 
 ### Inventario
 
@@ -37,6 +60,7 @@ Se guarda en `.magents/migracion.md` y lo mantiene el `documentador`. Recoge, le
 - Formularios, correos que envía, archivos que sube o genera, tareas programadas y destinos externos.
 - Tablas y columnas, con las que guardan contraseñas, datos personales o rutas de archivos, y la codificación de los textos guardados: `Orm::filtro()` guarda con entidades HTML y el origen quizá no.
 - Usuarios y permisos: cómo se guarda la contraseña y si CFW la puede aceptar (md5 sí, y la convierte en el primer login).
+- En un origen 1.x, cada punto de «2.0.0 (desde 1.x)» de `MIGRACION.md` que le afecte.
 - Lo que el origen tiene y CFW no, marcando lo que serviría a cualquier web: va «Para CFW».
 - Lo que no se entiende o no se puede comprobar leyendo: son dudas para el usuario.
 
@@ -46,10 +70,15 @@ Cada elemento lleva un id (`M001`…) y un estado: pendiente, migrado en la tare
 
 ### Plan por etapas
 
-Orden habitual: esquema y datos; acceso y usuarios; páginas públicas, por bloques; administración; estáticos y aspecto; redirecciones de las URL antiguas; puesta en producción. Cada etapa lista los ids del inventario que cubre, y sus criterios de aceptación dicen qué se compara con el origen y cómo.
+Orden habitual: esquema y datos; configuración; acceso y usuarios; páginas públicas, por bloques; administración; estáticos y aspecto; redirecciones de las URL antiguas; puesta en producción. Cada etapa lista los ids del inventario que cubre, y sus criterios de aceptación dicen qué se compara con el origen y cómo.
 
 Una etapa termina cuando sus ids están migrados o descartados. No se da la migración por terminada con ids pendientes.
 
 ### Datos
 
-Los cambios de esquema y la conversión de datos van como archivos SQL o scripts repetibles en `despliegue/` de la tarea, probados contra una copia en el entorno local, y también como archivo numerado en `.magents/entorno/bd-inicial/`, detrás del volcado, para que las tareas siguientes prueben con el esquema nuevo. La copia es la real de producción, por decisión del usuario: no hace falta anonimizarla. Aun así, no copies correos, nombres ni contraseñas a los informes, a la ficha ni a `migracion.md`: cita la tabla, la columna y el id de la fila. Las capturas sí pueden mostrar datos de la copia: en una migración, el `documentador` no las borra por eso, solo si muestran contraseñas, claves u otros secretos.
+Los cambios de esquema y la conversión de datos van:
+- como archivos SQL o scripts repetibles en `despliegue/` de la tarea, probados contra una copia en el entorno local;
+- si la web tiene `cfw/specific/sql/`, también allí, con su numeración;
+- como archivo numerado en `.magents/entorno/bd-inicial/`, detrás del volcado, para que las tareas siguientes prueben con el esquema nuevo.
+
+La copia es la real de producción, por decisión del usuario: no hace falta anonimizarla. Aun así, no copies correos, nombres ni contraseñas a los informes, a la ficha ni a `migracion.md`: cita la tabla, la columna y el id de la fila. Las capturas sí pueden mostrar datos de la copia: en una migración, el `documentador` no las borra por eso, solo si muestran contraseñas, claves u otros secretos.

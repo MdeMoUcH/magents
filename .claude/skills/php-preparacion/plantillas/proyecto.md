@@ -26,7 +26,7 @@ Sin contraseñas de producción aquí. Este archivo no se versiona, porque `.mag
 <!-- Solo si la web usa el framework CFW o se está migrando a él; si no, borra la sección.
 - Si este proyecto es el propio CFW o una web hecha con él
 - Versión de CFW: la de cfw/general/VERSION, o el commit de CFW del que parte
-- Ficheros de general copiados a specific, con el motivo de cada uno
+- Copias enteras en specific de archivos de general (las que no heredan de su base …CFW), con el motivo de cada una
 - Inicio de sesión sin navegador: cómo se hace en este entorno, porque la contraseña viaja cifrada
 - Web de origen, si es una migración: qué hay en .magents/origen/ y si sus datos son reales -->
 
