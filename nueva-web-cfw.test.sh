@@ -37,7 +37,6 @@ mkdir -p "$cfw"
 git -C "$cfw" init -q -b master
 nucleo_1x "$cfw"
 git -C "$cfw" add -A && git -C "$cfw" commit -q -m "CFW 1.x antiguo"
-c1="$(git -C "$cfw" rev-parse HEAD)"
 sed -i '1,20s/^linea/cambiada/' "$cfw/cfw/general/class/Page.php"
 git -C "$cfw" add -A && git -C "$cfw" commit -q -m "CFW 1.x posterior"
 sed -i '21,200s/^linea/nueva/' "$cfw/cfw/general/class/Page.php"
@@ -64,6 +63,8 @@ api.key = abc
 INI
 mkdir -p "$antigua/cfw/specific/utils" "$antigua/uploads/fotos" "$antigua/.git"
 echo '<?php $smtp_pass = "clave-smtp";' > "$antigua/cfw/specific/utils/functions.php"
+mkdir -p "$antigua/cfw/general/orm"
+echo '<?php $campos = array("pass" => "varchar");' > "$antigua/cfw/general/orm/Usuarios.php"
 echo foto > "$antigua/uploads/fotos/a.jpg"
 echo git > "$antigua/.git/HEAD"
 printf 'CREATE TABLE t (id int);\n' | gzip > "$tmp/bd.sql.gz"
@@ -113,32 +114,23 @@ comprobar "comentario y sección intactos" 'grep -qxF "; configuración" "$copia
 comprobar "original sin tocar" 'grep -q "secreto-real" "$antigua/cfw/config.ini"'
 comprobar "aviso de PHP con contraseña" 'grep -q "cfw/specific/utils/functions.php" "$tmp/salida.txt"'
 comprobar "volcado en bd-inicial" 'cmp -s "$mig/.magents/entorno/bd-inicial/10-volcado.sql.gz" "$tmp/bd.sql.gz"'
-comprobar "CFW antiguo extraído" '[ -f "$mig/.magents/origen-cfw/cfw/general/class/Page.php" ] && [ ! -e "$mig/.magents/origen-cfw/cfw/general/VERSION" ]'
-comprobar "CFW antiguo es c1" 'grep -q "$c1" "$mig/.magents/origen-cfw.txt"'
-comprobar "distancia de una línea cambiada" 'grep -q "Líneas distintas en cfw/general: 2 de unas 200" "$mig/.magents/origen-cfw.txt"'
+comprobar "dice que lleva CFW 1.x" 'grep -q "lleva CFW 1.x, con su núcleo integrado" "$tmp/salida.txt"'
+comprobar "no busca el CFW antiguo" '[ ! -e "$mig/.magents/origen-cfw" ] && ! grep -q "historia de CFW" "$tmp/salida.txt"'
+comprobar "sin aviso por el núcleo de CFW" '! grep -q "cfw/general/orm/Usuarios.php" "$tmp/salida.txt"'
 comprobar "sin robots.txt en migración" '[ ! -e "$mig/robots.txt" ]'
-blob_antiguo="$(git hash-object "$antigua/cfw/general/class/Page.php")"
-comprobar "la búsqueda no deja objetos en el repo de la web" '! git -C "$mig" cat-file -e "$blob_antiguo" 2>/dev/null'
 comprobar "paso del inventario" 'grep -q "/tarea inventario" "$tmp/salida.txt"'
 
 # 4. --con-secretos no cambia nada.
 ejecutar "$tmp/mig-sec" --repo "$cfw" --etiqueta 2.0.0 --origen "$antigua" --con-secretos
 comprobar "con secretos, sin cambiar" 'grep -q "secreto-real" "$tmp/mig-sec/.magents/origen/cfw/config.ini"'
 
-# 5. Web antigua muy distinta: avisa y no extrae.
-distinta="$tmp/distinta"
-nucleo_1x "$distinta"
-seq 1 200 | sed 's/^/otra cosa /' > "$distinta/cfw/general/class/Page.php"
-ejecutar "$tmp/mig-dist" --repo "$cfw" --etiqueta 2.0.0 --origen "$distinta"
-comprobar "muy distinta: no extrae" '[ ! -e "$tmp/mig-dist/.magents/origen-cfw" ] && grep -q "ningún commit de CFW se parece" "$tmp/salida.txt"'
-
-# 6. Web sin framework.
+# 5. Web sin framework.
 plana="$tmp/plana"
 mkdir -p "$plana" && echo '<?php echo 1;' > "$plana/index.php"
 ejecutar "$tmp/mig-plana" --repo "$cfw" --etiqueta 2.0.0 --origen "$plana"
-comprobar "sin framework: lo dice" 'grep -q "PHP sin framework" "$tmp/salida.txt" && [ ! -e "$tmp/mig-plana/.magents/origen-cfw" ]'
+comprobar "sin framework: lo dice" 'grep -q "PHP sin framework" "$tmp/salida.txt"'
 
-# 7. Errores antes de tocar nada.
+# 6. Errores antes de tocar nada.
 mkdir -p "$tmp/llena" && touch "$tmp/llena/x"
 ejecutar "$tmp/llena" --repo "$cfw" --etiqueta 2.0.0
 estado=$?

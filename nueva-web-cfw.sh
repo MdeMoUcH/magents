@@ -17,8 +17,6 @@ excluir=()
 quitar_secretos=1
 destino=""
 
-# Proporción máxima de líneas distintas para dar por bueno el CFW de la web antigua.
-max_distinto_pct=10
 secreto_marca="CAMBIADO-POR-MAGENTS"
 
 uso() {
@@ -179,8 +177,8 @@ if [ -n "$origen" ]; then
     if [ "$cambiados" -gt 0 ]; then
       resumen_origen="$resumen_origen; $cambiados valor(es) de secretos de los .ini cambiados por $secreto_marca"
     fi
-    # Lo que no se puede cambiar con seguridad solo se avisa.
-    sospechosos="$(grep -rlIiE "(pass(word)?|passwd|pwd|secret|api_?key|token|smtp)[\"']?[[:space:]]*(=>|=)[[:space:]]*[\"'][^\"']+[\"']" --include='*.php' --include='*.inc' "$copia" 2>/dev/null | sed "s#^$copia/##" | head -20 || true)"
+    # Lo que no se puede cambiar con seguridad solo se avisa. El núcleo de CFW (cfw/general/) se salta: sus coincidencias son nombres de campos.
+    sospechosos="$(grep -rlIiE "(pass(word)?|passwd|pwd|secret|api_?key|token|smtp)[\"']?[[:space:]]*(=>|=)[[:space:]]*[\"'][^\"']+[\"']" --include='*.php' --include='*.inc' "$copia" 2>/dev/null | sed "s#^$copia/##" | grep -v '^cfw/general/' | head -20 || true)"
     if [ -n "$sospechosos" ]; then
       magents_aviso "AVISO: estos PHP de la copia pueden llevar contraseñas o claves escritas en el código; no se han tocado. Revísalos si no quieres que los lean los agentes:"
       sed 's/^/  /' <<<"$sospechosos" >&2
@@ -193,47 +191,10 @@ if [ -n "$origen" ]; then
     resumen_volcado="copiado en .magents/entorno/bd-inicial/10-volcado.$ext_volcado"
   fi
 
-  # Si la web antigua lleva CFW, busca en la historia de CFW el commit más parecido a su núcleo.
-  resumen_cfw="no lleva CFW (no hay cfw/general/class/Page.php): es una migración desde PHP sin framework"
   if [ -f "$copia/cfw/general/class/Page.php" ]; then
-    echo "Buscando en la historia de CFW la versión de la web antigua..."
-    tmp="$(mktemp -d)"
-    trap 'rm -rf "$tmp"' EXIT
-    # Repositorio aparte, para no dejar objetos sueltos en el de la web.
-    git clone --quiet --bare --no-hardlinks "$destino" "$tmp/cfw.git"
-    arbol="$(GIT_DIR="$tmp/cfw.git" GIT_INDEX_FILE="$tmp/indice" GIT_WORK_TREE="$copia" sh -c 'git add -f -A -- cfw/general && git write-tree --prefix=cfw/general/')"
-    total="$(find "$copia/cfw/general" -type f -exec cat {} + 2>/dev/null | wc -l)"
-    mejor=""
-    mejor_n=-1
-    while read -r commit; do
-      git --git-dir="$tmp/cfw.git" cat-file -e "$commit:cfw/general" 2>/dev/null || continue
-      n="$(git --git-dir="$tmp/cfw.git" diff --numstat --ignore-cr-at-eol "$commit:cfw/general" "$arbol" | awk '{ a = ($1 == "-") ? 0 : $1; b = ($2 == "-") ? 0 : $2; s += a + b } END { print s + 0 }')"
-      if [ "$mejor_n" -lt 0 ] || [ "$n" -lt "$mejor_n" ]; then
-        mejor="$commit"
-        mejor_n="$n"
-        [ "$n" -gt 0 ] || break
-      fi
-    done < <(git --git-dir="$tmp/cfw.git" rev-list "$etiqueta" -- cfw/general)
-    if [ -z "$mejor" ]; then
-      resumen_cfw="lleva CFW, pero no se encuentra cfw/general en la historia de CFW"
-      magents_aviso "AVISO: no se ha podido buscar el CFW de la web antigua."
-    else
-      descripcion="$(git --git-dir="$tmp/cfw.git" log -1 --format='%h del %cs, «%s»' "$mejor")"
-      pct=$(( total > 0 ? mejor_n * 100 / total : 100 ))
-      if [ "$pct" -le "$max_distinto_pct" ]; then
-        mkdir -p "$destino/.magents/origen-cfw"
-        git --git-dir="$tmp/cfw.git" archive "$mejor" | tar -x -C "$destino/.magents/origen-cfw"
-        {
-          echo "CFW de la web antigua, extraído por nueva-web-cfw.sh en .magents/origen-cfw/."
-          echo "Commit: $mejor ($descripcion)"
-          echo "Líneas distintas en cfw/general: $mejor_n de unas $total ($pct %). Con 0 es idéntico; si no, la web cambió su núcleo o usa una versión intermedia."
-        } > "$destino/.magents/origen-cfw.txt"
-        resumen_cfw="CFW 1.x; el más parecido es $descripcion, con $mejor_n líneas distintas de $total ($pct %): extraído en .magents/origen-cfw/ (detalle en .magents/origen-cfw.txt)"
-      else
-        resumen_cfw="CFW 1.x, pero ningún commit de CFW se parece lo bastante (el más cercano, $descripcion, difiere en $mejor_n de $total líneas, $pct %): no se ha extraído .magents/origen-cfw/"
-        magents_aviso "AVISO: no se ha encontrado el CFW de la web antigua; si lo tienes, cópialo en .magents/origen-cfw/."
-      fi
-    fi
+    resumen_cfw="lleva CFW 1.x, con su núcleo integrado en la web"
+  else
+    resumen_cfw="no lleva CFW (no hay cfw/general/class/Page.php): es una migración desde PHP sin framework"
   fi
 fi
 

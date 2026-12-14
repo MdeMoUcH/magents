@@ -79,9 +79,9 @@ Para empezar una web nueva sobre CFW, o el proyecto de una migración a CFW (de 
 Clona CFW en la etiqueta (sin `--etiqueta`, la más alta), crea la rama `main`, deja CFW como remoto `cfw` con el `push` desactivado, añade `origin` si se lo das e instala magents con la skill `cfw`. En una web nueva crea `robots.txt` desde el ejemplo. En una migración, además:
 
 - Copia la web antigua a `.magents/origen/`, sin su `.git` ni las carpetas de `--excluir` (por ejemplo, subidas muy grandes, que el inventario no necesita).
-- Cambia en esa copia los valores de las claves de los `.ini` que parecen secretos (`pass`, `password`, `clave`, `secret`, `token`, `key`…) por `CAMBIADO-POR-MAGENTS`, y avisa de los PHP que parecen llevar contraseñas en el código, sin tocarlos. El original no se toca. `--con-secretos` copia sin cambiar nada.
+- Cambia en esa copia los valores de las claves de los `.ini` que parecen secretos (`pass`, `password`, `clave`, `secret`, `token`, `key`…) por `CAMBIADO-POR-MAGENTS`, y avisa de los PHP que parecen llevar contraseñas en el código, sin tocarlos (salvo los del núcleo, `cfw/general/`, que dan falsos avisos). El original no se toca. `--con-secretos` copia sin cambiar nada.
 - Copia el volcado a `.magents/entorno/bd-inicial/10-volcado.sql[.gz|.xz]`.
-- Si la web antigua lleva CFW, busca en la historia de CFW el commit cuyo `cfw/general/` se le parece más. Si difiere en un 10 % de las líneas o menos, extrae ese CFW en `.magents/origen-cfw/` y deja en `.magents/origen-cfw.txt` el commit y cuánto difiere; si no, avisa.
+- Dice si la web antigua lleva CFW 1.x, con su núcleo integrado, o es PHP sin framework.
 
 No hace commit ni push: al final te dice qué revisar y la orden de `push`, y la de `push --force` por si `origin` ya tiene un commit (un README creado con el repositorio). Sus pruebas, sin red ni Docker: `./nueva-web-cfw.test.sh`.
 
