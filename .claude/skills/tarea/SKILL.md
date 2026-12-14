@@ -126,7 +126,7 @@ Lanza `triaje`. Cuando termine, junta en **una sola consulta** con AskUserQuesti
 | «Pendiente del usuario» | Nada: enséñale el archivo y el texto, que aplica él cuando quiera | Ningún criterio depende de ello. Si una revisión o las pruebas lo echan en falta, no es un rechazo |
 | «Borrados» | Si se hacen, con la ruta y el motivo de cada uno | Uno que no acepte vuelve al triaje, para que cambie el plan |
 | «Discrepancias con .magents/proyecto.md» | Qué se corrige en la configuración o el entorno | «Corrección de entorno» de `casos.md`, antes del paso 3 |
-| «Necesidades de prueba» con un método que no esté en «Métodos de prueba aceptados» de `proyecto.md`, o que cambien datos o archivos | Si lo acepta, y si vale solo para esta tarea o también para las siguientes | Anótalo en el historial y pásalo a `probador` y a `desarrollador` indicando que lo ha aceptado el usuario. Si vale para las siguientes, añádelo a «Métodos de prueba aceptados» |
+| «Necesidades de prueba» con un método que no esté en «Métodos de prueba aceptados» de `proyecto.md`, o que cambien datos o archivos | Si lo acepta, y si vale solo para esta tarea o también para las siguientes | Anótalo en el historial y pásalo a `probador` y a `desarrollador` indicando que lo ha aceptado el usuario. Si vale para las siguientes, añádelo a «Métodos de prueba aceptados». Un «Cambio temporal» en un archivo real lo aplicas y lo deshaces tú: «Cambios temporales» de `casos.md` |
 
 Con `DUDAS`, añade a la misma consulta lo que el informe ya traiga de los demás apartados, para que el triaje reciba todas las respuestas de una vez. Lo que vuelve al triaje se le pasa como indica «Veredictos». Cuando devuelva `LISTO`, pregunta solo por lo que sea nuevo respecto a lo ya respondido.
 
@@ -158,11 +158,11 @@ Si no hay nada en ningún grupo, sigue sin preguntar. Si lo hay, pregúntale con
 
 ### 6. Pruebas
 
-Crea la carpeta de evidencia antes de lanzar `probador`. Si ya tiene contenido de una ejecución anterior, usa una nueva con sufijo (`capturas/<n>-2/`). Tras un `RECHAZADO` hay iteración nueva y se prueba todo. Para un corte, un `BLOQUEADO` o un criterio `PARCIAL`, sigue «Pruebas interrumpidas o parciales» de `casos.md`.
+Crea la carpeta de evidencia antes de lanzar `probador`. Si hay cambios temporales aceptados, aplícalos justo antes de cada `probador`, también el de la comprobación de entorno, y deshazlos en cuanto termine, sea cual sea su veredicto («Cambios temporales» de `casos.md`): así no entran en el código de ninguna iteración ni en las revisiones. Si ya tiene contenido de una ejecución anterior, usa una nueva con sufijo (`capturas/<n>-2/`). Tras un `RECHAZADO` hay iteración nueva y se prueba todo. Para un corte, un `BLOQUEADO` o un criterio `PARCIAL`, sigue «Pruebas interrumpidas o parciales» de `casos.md`.
 
 ### 7. Documentación
 
-Antes de lanzar `documentador`, borra `.magents/tareas/<id>/tmp/`, salvo lo que un informe pida conservar, para que la ficha describa lo que queda de verdad. De su informe:
+Antes de lanzar `documentador`, comprueba que no queda ningún cambio temporal sin deshacer ni ninguna sonda (`git status --porcelain` sin `magents-sonda-` ni `magents_sonda_`; si queda alguna, bórrala con su ruta exacta y anótalo). Después borra `.magents/tareas/<id>/tmp/`, salvo lo que un informe pida conservar, para que la ficha describa lo que queda de verdad. De su informe:
 
 - **Encargos del triaje no hechos**: si «Encargos del triaje» del informe tiene alguno sin hacer, enséñaselo al usuario con el motivo. No es un rechazo.
 - **Observaciones sin contrastar**: enséñaselas siempre al usuario, aunque el flujo haya terminado. Pueden ser un defecto que las pruebas no vieron.

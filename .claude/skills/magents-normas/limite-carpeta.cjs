@@ -2,7 +2,7 @@
 // Hook PreToolUse de los agentes de magents: bloquea lo que salga de la raíz del proyecto.
 // Es una barrera ante errores, no un aislamiento: no ve lo que haga el código PHP o JS al ejecutarse,
 // ni lo que hagan los scripts de .magents/scripts/. Ante la duda, bloquea.
-// Con el argumento solo-magents (agentes que no programan), además solo deja escribir en .magents/ y en sondas magents-sonda-*.
+// Con el argumento solo-magents (agentes que no programan), además solo deja escribir en .magents/ y en sondas magents-sonda-* o magents_sonda_*.
 // De lo que se ejecuta dentro de un contenedor solo mira las órdenes que escriben en el proyecto montado.
 'use strict';
 const fs = require('fs');
@@ -43,7 +43,8 @@ const SIN_VALOR_DOCKER = new Set(['--rm', '-d', '--detach', '-i', '--interactive
   '--use-aliases', '--build', '--quiet-pull', '--quiet-build', '--remove-orphans', '--help']);
 const CON_CODIGO = { php: '-r', node: '-e', python: '-c', python3: '-c', perl: '-e', ruby: '-e' };
 const INTERPRETES = new Set(['bash', 'sh', 'zsh', 'dash']);
-const SONDA = /^magents-sonda-[A-Za-z0-9._-]+$/;
+// Con guiones o, para que el nombre valga como clase PHP o página (CFW), con guiones bajos.
+const SONDA = /^(magents-sonda-|magents_sonda_)[A-Za-z0-9._-]+$/;
 // Git es solo de lectura: lo que no esté aquí o en GIT_SOLO_CONSULTA se bloquea.
 const GIT_LECTURA = new Set(['status', 'diff', 'log', 'show', 'rev-parse', 'grep', 'ls-files', 'ls-tree', 'cat-file', 'blame', 'annotate',
   'describe', 'rev-list', 'merge-base', 'shortlog', 'name-rev', 'for-each-ref', 'show-ref', 'check-ignore', 'check-attr', 'diff-tree',
@@ -390,7 +391,7 @@ class Analizador {
     if (dentroDe(ruta, path.join(this.raiz, COPIAS_BD))) bloquea(`${COPIAS_BD}/ guarda copias de la BD del usuario: solo las usan guardar-bd.sh y restaurar-bd.sh`);
     if (this.soloMagents && !dentroDe(ruta, path.join(this.raiz, '.magents')) && !SONDA.test(path.basename(ruta))
       && !this.autorizadas.some((base) => dentroDe(ruta, base))) {
-      bloquea(`este agente solo escribe en .magents/ (los temporales, en la carpeta tmp/ de la tarea) y en sondas llamadas magents-sonda-<algo>; ${ruta} no lo es`);
+      bloquea(`este agente solo escribe en .magents/ (los temporales, en la carpeta tmp/ de la tarea) y en sondas llamadas magents-sonda-<algo> o magents_sonda_<algo>; ${ruta} no lo es`);
     }
   }
 

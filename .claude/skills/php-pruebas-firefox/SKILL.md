@@ -47,6 +47,8 @@ VEREDICTO: LISTO | BLOQUEADO
 
 Si un criterio no se podrá probar en las condiciones que pide, o hay un riesgo que debe decidir el usuario, el veredicto es `BLOQUEADO`. No bloquees por un método que ya esté aceptado: el de los diálogos de JavaScript de «Herramientas MCP» o los de «Métodos de prueba aceptados» de `proyecto.md`.
 
+Las sondas que pida `triaje.md` (`magents-sonda-<algo>`, `magents_sonda_<algo>`) las creas tú y las borras al terminar, también si algo falla. Los cambios temporales aceptados en archivos reales del proyecto los aplica el orquestador antes de lanzarte y los deshace después: comprueba que están aplicados y no los toques ni los deshagas. Si falta uno, `BLOQUEADO`.
+
 ## Preparar el entorno
 
 1. Lee `.magents/proyecto.md` y comprueba con `curl` si la URL local ya responde. Si responde, confirma que es este entorno: con `.magents/entorno/`, que `docker compose -f .magents/entorno/compose.yml ps --status running -q web` devuelve un contenedor; con un entorno propio, como indique `proyecto.md`. Si no puedes confirmarlo, el puerto puede ser de otra web: `BLOQUEADO`.

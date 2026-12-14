@@ -446,7 +446,7 @@ caso('bloquea', 'Firefox: subir archivo de fuera', decision({ tool_name: 'mcp__f
 caso('bloquea', 'Firefox: abrir file://', decision({ tool_name: 'mcp__firefox-devtools__navigate_page', tool_input: { url: 'file:///etc/passwd' } }));
 caso('permite', 'Firefox: abrir local', decision({ tool_name: 'mcp__firefox-devtools__navigate_page', tool_input: { url: 'http://127.0.0.1:8215/' } }));
 
-// Con solo-magents, el agente solo escribe en .magents/ y en sondas magents-sonda-*; leer no cambia.
+// Con solo-magents, el agente solo escribe en .magents/ y en sondas magents-sonda-* o magents_sonda_*; leer no cambia.
 const solo = 'solo-magents';
 caso('permite', 'solo-magents: leer el código', bash('cat cfw/a.php', solo));
 caso('permite', 'solo-magents: avance de pruebas', bash('printf "CA1 | PASA\n" >> .magents/tareas/1/capturas/1/progreso.md', solo));
@@ -454,6 +454,13 @@ caso('permite', 'solo-magents: copiar a temporales', bash('cp cfw/a.php .magents
 caso('permite', 'solo-magents: salida a /dev/null', bash('curl -s -o /dev/null http://127.0.0.1:8215/ 2>/dev/null', solo));
 caso('permite', 'solo-magents: crear una sonda', bash('cat > cfw/magents-sonda-avisos.php <<EOF\n<?php echo $x;\nEOF', solo));
 caso('permite', 'solo-magents: borrar una sonda', bash('rm cfw/magents-sonda-avisos.php', solo));
+caso('permite', 'solo-magents: crear una sonda con guiones bajos', bash('cat > cfw/specific/pages/magents_sonda_0043.php <<EOF\n<?php class magents_sonda_0043 extends AdminHelper {}\nEOF', solo));
+caso('permite', 'solo-magents: borrar una sonda con guiones bajos', bash('rm cfw/specific/pages/magents_sonda_0043.php', solo));
+caso('permite', 'solo-magents: Write de una sonda con guiones bajos', decision({ tool_name: 'Write', tool_input: { file_path: `${raiz}/cfw/specific/pages/magents_sonda_a.php`, content: '' } }, solo));
+caso('bloquea', 'solo-magents: nombre parecido a una sonda', bash('rm cfw/specific/pages/magents_sondas.php', solo));
+caso('bloquea', 'solo-magents: sonda mezclada', bash('rm cfw/magents-sonda_.php cfw/magents_sonda-', solo));
+caso('bloquea', 'solo-magents: sonda en mayúsculas', bash('rm cfw/MAGENTS_SONDA_a.php', solo));
+caso('bloquea', 'solo-magents: sondas con guiones bajos y comodín', bash('rm cfw/magents_sonda_*', solo));
 caso('permite', 'solo-magents: Write en .magents', decision({ tool_name: 'Write', tool_input: { file_path: `${raiz}/.magents/tareas/1/README.md`, content: '' } }, solo));
 caso('bloquea', 'solo-magents: redirección al código', bash('echo x > cfw/a.php', solo));
 caso('bloquea', 'solo-magents: sed -i en el código', bash('sed -i s/a/b/ cfw/a.php', solo));

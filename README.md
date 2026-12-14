@@ -20,7 +20,7 @@ triaje → entorno → desarrollador → revisor-codigo → revisor-seguridad �
 | Pruebas en Firefox | `probador` | `php-pruebas-firefox` | Sin edición + MCP de Firefox |
 | Documentación | `documentador` | `php-documentacion` | Edición, solo en `.magents/` |
 
-Salvo a `desarrollador`, el hook solo deja escribir a los agentes dentro de `.magents/`, también desde Bash, y en archivos de sonda llamados `magents-sonda-<algo>`, que borran al terminar. Todos los agentes usan el modelo de la sesión. Para fijar otro en uno, añade `model:` a su definición en `.claude/agents/`; una reinstalación la vuelve a quitar.
+Salvo a `desarrollador`, el hook solo deja escribir a los agentes dentro de `.magents/`, también desde Bash, y en archivos de sonda llamados `magents-sonda-<algo>` o `magents_sonda_<algo>` (este, para que valga como clase PHP o página), que borran al terminar. Todos los agentes usan el modelo de la sesión. Para fijar otro en uno, añade `model:` a su definición en `.claude/agents/`; una reinstalación la vuelve a quitar.
 
 La skill `/tarea` coordina el flujo y `magents-normas` reúne las normas comunes de git, carpeta y Docker. Tras un rechazo vuelve a desarrollo y repite las tres verificaciones en orden: las pruebas, completas; las dos revisiones, solo sobre lo que ha cambiado desde la iteración que ya revisaron y lo que eso afecta, con el delta que deja `guardar-iteracion.sh` en `informes/`. Para en dos casos: si hay una duda para ti, o si no converge (5 iteraciones o el mismo problema dos veces seguidas). Las iteraciones que abres tú para aplicar sugerencias de las revisiones no cuentan para ese límite.
 
@@ -177,6 +177,11 @@ El hook no se entera de ese permiso: lo que le vale es `.magents/rutas-autorizad
 
 - **Una ruta de fuera del proyecto** que hayas autorizado. Añádela mientras dure la tarea y quítala al terminar.
 - **Una carpeta del propio proyecto, fuera de `.magents/`, que las pruebas deban limpiar o preparar**, como una carpeta de contadores o de subidas. Sin ella, el hook solo deja borrarla a `desarrollador`, y `probador` tendría que dejártela a ti. Esta puede quedarse de forma permanente. Vale para todos los agentes, no solo para `probador`.
+
+Lo que las pruebas de una tarea necesiten dentro del proyecto no pasa por este archivo:
+
+- **Archivos solo para probar**, como una página de prueba: se llaman `magents-sonda-<algo>` o `magents_sonda_<algo>`, y `probador` los crea y los borra.
+- **Cambios temporales en archivos reales**, como una línea en el `.htaccess` o un `css/sitio.css` de prueba: el triaje los propone, tú los aceptas en su consulta, y `/tarea` los aplica justo antes de cada `probador` y los deshace al terminar, con una copia del original en `tmp/` de la tarea.
 
 ```
 # .magents/rutas-autorizadas.txt

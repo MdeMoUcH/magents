@@ -83,6 +83,7 @@ Lo demás de esta skill vale igual.
 - **Pruebas**:
   - Con sesión de administrador, de usuario normal y sin sesión en lo que tenga permisos.
   - Un POST sin `csrf` en cada formulario nuevo.
+  - Una página de prueba va en `cfw/specific/pages/magents_sonda_<algo>.php`, con `class magents_sonda_<algo>`, y se abre en `/admin/magents_sonda_<algo>` o en `index.php?uno=magents_sonda_<algo>`, sin tocar el `.htaccess`. La crea y la borra `probador`.
   - En una tabla nueva o cambiada que use `tabla.js` (`sortable`, `editable`): ordenar, editar en la celda si la tiene, y la vista móvil, porque una tabla ancha puede quedar ilegible (`tabla_desplazable`, «Páginas» de `DESARROLLO.md`).
   - Para iniciar sesión sin navegador, sigue lo que indique `proyecto.md`: la contraseña viaja cifrada. Un login con una contraseña en md5 la convierte a `password_hash` en la BD de pruebas.
 

@@ -12,7 +12,17 @@ Si tú o un subagente necesitáis salir de la raíz del proyecto, pide antes per
 
 El mismo archivo sirve para una carpeta del propio proyecto, fuera de `.magents/`, que `proyecto.md` mande limpiar o preparar a las pruebas: el hook solo deja escribir ahí a `desarrollador`. Si un agente informa de que el hook le impidió un borrado que `proyecto.md` le pide, no lo hagas tú por tu cuenta: enseña al usuario la línea exacta que añadir a `.magents/rutas-autorizadas.txt`, con la ruta absoluta de la carpeta, que en este caso puede dejar de forma permanente, y pregúntale con AskUserQuestion si la añade y se continúa el mismo agente, si lo borra él o si te autoriza a borrarlo a ti esta vez.
 
-Lo mismo vale para un archivo del proyecto que un agente que no programa tenga que crear o cambiar para una prueba aceptada por el usuario, como un archivo de configuración temporal: el hook solo le deja escribir en `.magents/` y en sondas `magents-sonda-<algo>`.
+Un archivo nuevo que solo sirva para probar no necesita nada de esto: se llama `magents-sonda-<algo>` o `magents_sonda_<algo>`, y `probador` lo crea y lo borra. Un cambio en un archivo real del proyecto para una prueba tampoco pasa por ese archivo: ver «Cambios temporales».
+
+## Cambios temporales
+
+Son los cambios en archivos reales del proyecto, o los archivos nuevos con un nombre real (como `css/sitio.css`), que el usuario acepta para las pruebas de una tarea («Cambio temporal» en «Necesidades de prueba» de `triaje.md`, o propuesto después y aceptado). Nunca fuera de la raíz del proyecto, en `.magents/` ni en un archivo con secretos reales. Los haces tú, no `probador`, y solo mientras corre `probador`:
+
+1. **Antes de lanzarlo**, por cada cambio: si el archivo existe, cópialo con `cp -p` a `.magents/tareas/<id>/tmp/temporales/`, con su ruta relativa debajo; si no existe, apúntalo como nuevo. Aplica el cambio exacto aceptado, guarda también el resultado como `<ruta>.aplicado` en esa carpeta y anota en el historial «Temporales aplicados: <rutas>».
+2. **En cuanto termine**, con cualquier veredicto, o si se corta: comprueba con `cmp` que cada archivo sigue igual que su `.aplicado`, y después devuelve cada archivo con `cp -p` desde la copia, o borra el nuevo con su ruta exacta. Comprueba con `cmp` contra la copia, o con `test ! -e`, que queda como estaba, y anota «Temporales deshechos». Borra entonces `tmp/temporales/`.
+3. **Al retomar una tarea** cuyo historial tenga «Temporales aplicados» sin su «Temporales deshechos», deshazlos antes de nada.
+
+Si no puedes deshacer uno, o el archivo ya no coincide con lo que aplicaste porque alguien lo cambió mientras tanto, no lo fuerces: enséñaselo al usuario, con la copia, y pregúntale. Díselo también en el resumen final si alguno quedó aplicado.
 
 ## Corrección de entorno
 
