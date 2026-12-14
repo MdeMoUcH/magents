@@ -6,12 +6,12 @@ Complementa a `SKILL.md`: sus reglas siguen valiendo aquí. Los pasos de git y d
 
 Es una web creada como clon de CFW, con el remoto `cfw` («Crear un sitio» de `INSTALACION.md`). El usuario hace `git fetch cfw` y `git merge <etiqueta>`, y resuelve los conflictos; los agentes no escriben en git. La tarea empieza con el `merge` ya hecho y sin confirmar, o confirmado como commit base:
 
-1. Lee en `MIGRACION.md` los apartados de todas las versiones posteriores a la de la web, hasta la nueva incluida, empezando por la más antigua. Cada punto que afecte a la web va al plan, con su criterio de aceptación; los que no le afecten, al informe con el motivo.
-2. Repasa los archivos que adapta el sitio fuera de `specific` («Archivos que revisar a mano» de cada versión), aunque git no diera conflicto.
+1. Lee en `MIGRACION.md` los apartados de todas las versiones posteriores a la de la web, hasta la nueva incluida, empezando por la más antigua. Cada punto que afecte a la web va al plan, con su criterio de aceptación; los que no le afecten, al informe con el motivo. Lo que se hace en cada servidor y no en el código (el «Orden» de 2.0.0: `config/config-servidor.ini`, preparar la BD, permisos de `config/` y `data/`) no lo hace ningún agente: va como pasos para el usuario en `despliegue/` de la tarea.
+2. Repasa los archivos que adapta el sitio fuera de `specific` («Archivos que revisar a mano» de cada versión), aunque git no diera conflicto. Comprueba que lo de CFW quedó como en la etiqueta: `git diff <etiqueta> -- cfw/general cfw/includes.php cfw/index.php index.php db.sql css/cfw js/cfw img/cfw` no muestra nada, y la zona de CFW del `.htaccess` es la de la etiqueta.
 3. Por cada copia entera de un archivo de `general` en `specific` (lista en «CFW» de `proyecto.md`; busca también las que no estén), propón rehacerla como subclase de su base `…CFW`, con solo sus diferencias, o eliminarla si CFW ya lo trae. Si se queda como copia, lleva a ella lo que haya cambiado en el original.
 4. Comprueba las clases, páginas y funciones de la web contra los nombres reservados y las funciones globales nuevas de `MIGRACION.md`: una coincidencia da un error fatal.
 5. Añade a `config/config.ini` las claves de «Claves nuevas de `config/config.ini`» de cada versión.
-6. Los cambios de esquema van como `.sql` en `despliegue/` de la tarea: `/tarea` los aplica al terminar a la BD con los datos del usuario, y él los aplica también en producción. Si la web tiene `cfw/specific/sql/`, van además allí, con el número siguiente.
+6. Los cambios de esquema van como `.sql` en `despliegue/` de la tarea: `/tarea` los aplica al terminar a la BD con los datos del usuario, y él los aplica también en producción. Los del sitio van además en `cfw/specific/sql/`, con el número siguiente; los de CFW no, porque ya están en su `db.sql`. Al pasar de 1.x a 2.0.0, las tablas y datos propios que la web tuviera en `db.sql` pasan a `cfw/specific/sql/` (`db.sql` en «Archivos que revisar a mano»), y no se vuelven a aplicar en las BD que ya los tienen.
 7. Actualiza la versión en «CFW» de `proyecto.md`.
 
 Los criterios de aceptación incluyen lo que la web ya hacía: ver «Inventario».
@@ -29,6 +29,9 @@ Vale igual para una web con un CFW anterior que para una sin framework: no se ac
 El origen no trae `cfw/general/VERSION` ni comparte historia con el CFW actual. El guion de comprobación es «2.0.0 (desde 1.x)» de `MIGRACION.md`: cada punto se mira en el origen, y lo que le afecte entra en el inventario con su id o es una duda. Lo que más suele romper:
 
 - **Qué cambió en su núcleo.** Compara su `cfw/general/`, su `index.php` y su `.htaccess` con los del proyecto, fichero a fichero, y separa tres cosas: lo que es solo antigüedad (CFW lo cambió después), lo que la web modificó a propósito en el núcleo y lo que no se sabe. Lo segundo entra en el inventario; lo tercero es una duda. Si el usuario dispone del CFW de aquella época, pídeselo en `.magents/origen-cfw/`: con él la separación es exacta.
+- **`.htaccess`.** Se parte del de 2.0.0 y debajo de `# Reglas del sitio` van solo las reglas propias del origen, las que no venían en el `.htaccess` de su CFW. Una restricción de acceso hecha con `RewriteRule` (por IP, mantenimiento, un `[F]` sobre `/admin`) ya no cubre `/admin/...`, `/login`, `/404/` ni `index.php`: pasa a `Require`, o quedan abiertas. Una regla que llevaba `/login` o `/admin/...` a otra página se rehace redefiniendo la página.
+- **Estáticos y JS.** El CSS y el JS que el origen cambió en `css/style.css` o `js/main.js` pasan a `css/sitio.css` y `js/sitio.js`. Prototype, TableKit, `md5.js` y jQuery 1.7.1 desaparecen: el JS propio que los use se reescribe (las tablas, con `tabla.js`), y jQuery solo se carga en `/login`. `robots.txt` se crea desde `robots.txt.ejemplo`. Las URL con `/` absoluta en plantillas, CSS y JS se pasan a `urlbase` o a rutas relativas, aunque producción esté en la raíz.
+- **Esquema propio.** Las tablas, columnas y datos que el origen añadió a su `db.sql` van a `cfw/specific/sql/`; `db.sql` se queda el de CFW.
 - **Configuración.** `cfw/config.ini` desaparece: lo del sitio va a `config/config.ini` y lo de cada servidor a `config/config-servidor.ini` («Archivos que revisar a mano»). Revisa los valores contra la sintaxis que admite `comprobarIni`, que ignora entero un archivo que no reconoce, y `urlbase` sin barra final con plantillas que añaden `/`.
 - **Páginas.**
   - Cada clase de página va declarada en su propio archivo de `pages/`, con el nombre del archivo: si no, da 404.
@@ -50,7 +53,7 @@ El origen no trae `cfw/general/VERSION` ni comparte historia con el CFW actual. 
   - JS o CSS que busque campos de `Form` por id;
   - librerías que el núcleo cargaba desde `specific/utils/`.
 - **Usuarios.** Las contraseñas en md5 valen tal cual y se convierten en el primer login. El esquema de `usuarios` cambia (`pass` a `varchar(255)`, columna `email_activo` con índice único, `activo` exigido para entrar): sigue los pasos de `db.sql` en «Archivos que revisar a mano», que incluyen comprobar antes los emails repetidos entre usuarios no borrados. Si el volcado trae el administrador `m@m.es` del `db.sql` antiguo, es una duda para el usuario.
-- **PHP.** El origen puede usar sintaxis o funciones que PHP 8.2 ya no admite. Lo que se traiga se pasa por `php -l` con la versión del proyecto, y los avisos de `Deprecated` del log cuentan.
+- **PHP.** Las etiquetas `<?` pasan a `<?php` en todo lo que se traiga («Etiquetas `<?` de 1.x» de `MIGRACION.md`). El origen puede usar sintaxis o funciones que PHP 8.2 ya no admite. Lo que se traiga se pasa por `php -l` con la versión del proyecto, y los avisos de `Deprecated` del log cuentan.
 
 ### Inventario
 
@@ -78,7 +81,7 @@ Una etapa termina cuando sus ids están migrados o descartados. No se da la migr
 
 Los cambios de esquema y la conversión de datos van:
 - como archivos SQL o scripts repetibles en `despliegue/` de la tarea, probados contra una copia en el entorno local;
-- si la web tiene `cfw/specific/sql/`, también allí, con su numeración;
+- los del sitio, también en `cfw/specific/sql/`, con su numeración;
 - como archivo numerado en `.magents/entorno/bd-inicial/`, detrás del volcado, para que las tareas siguientes prueben con el esquema nuevo.
 
 La copia es la real de producción, por decisión del usuario: no hace falta anonimizarla. Aun así, no copies correos, nombres ni contraseñas a los informes, a la ficha ni a `migracion.md`: cita la tabla, la columna y el id de la fila. Las capturas sí pueden mostrar datos de la copia: en una migración, el `documentador` no las borra por eso, solo si muestran contraseñas, claves u otros secretos.
