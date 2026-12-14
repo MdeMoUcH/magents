@@ -8,7 +8,7 @@ set -euo pipefail
 magents="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$magents/.claude/skills/php-preparacion/plantillas/scripts/confirmar.sh"
 
-repo="https://github.com/MdeMoUcH/cfw.git"
+repo="git@github.com:MdeMoUcH/cfw.git"
 etiqueta=""
 url_origin=""
 origen=""
@@ -219,8 +219,10 @@ fi
 echo
 echo "Siguientes pasos:"
 paso=1
-echo "  $paso. Revisa y confirma los cambios sin commit (git -C \"$destino\" status): .gitignore con .claude/ y .magents/$([ -z "$origen" ] && echo ' y robots.txt, que bloquea a todos los rastreadores')."
-paso=$((paso + 1))
+if [ -n "$(git -C "$destino" status --porcelain)" ]; then
+  echo "  $paso. Revisa y confirma los cambios sin commit (git -C \"$destino\" status): $(git -C "$destino" status --porcelain | sed 's/^...//' | paste -sd ' ')$([ -f "$destino/robots.txt" ] && echo '; robots.txt bloquea a todos los rastreadores')."
+  paso=$((paso + 1))
+fi
 if [ -n "$url_origin" ]; then
   echo "  $paso. Sube la rama: git -C \"$destino\" push -u origin main (el repositorio de origin debe estar vacío)."
   echo "     Si lo rechaza porque origin ya tiene un commit (un README o una licencia creados con el repositorio) y no quieres conservarlo:"

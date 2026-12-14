@@ -85,6 +85,7 @@ comprobar "skill cfw instalada" '[ -f "$web/.claude/skills/cfw/SKILL.md" ]'
 comprobar ".gitignore con .magents/" 'grep -qxF .magents/ "$web/.gitignore"'
 comprobar "sin origen en web nueva" '[ ! -e "$web/.magents/origen" ]'
 comprobar "nada confirmado por el script" '[ "$(git -C "$web" rev-list --count HEAD)" = 4 ]'
+comprobar "pide confirmar .gitignore y robots.txt" 'grep "Revisa y confirma" "$tmp/salida.txt" | grep -q ".gitignore.*robots.txt"'
 
 # 2. Sin etiqueta, toma la versión más alta (9.9.9 tiene VERSION 2.0.1: debe fallar y avisar).
 ejecutar "$tmp/web-alta" --repo "$cfw"
@@ -96,6 +97,14 @@ comprobar "sin etiqueta: 2.0.1" '[ "$(cat "$tmp/web-ultima/cfw/general/VERSION" 
 comprobar "origin añadido" '[ "$(git -C "$tmp/web-ultima" remote get-url origin)" = https://example.invalid/web.git ]'
 comprobar "orden de push en el resumen" 'grep -q "push -u origin main" "$tmp/salida.txt"'
 comprobar "aviso de push forzado en el resumen" 'grep -q "push -u --force origin main" "$tmp/salida.txt"'
+
+# 2b. CFW que ya ignora .claude/ y .magents/: no hay nada que confirmar.
+printf '.claude/\n.magents/\n' > "$cfw/.gitignore"
+echo 2.0.2 > "$cfw/cfw/general/VERSION"
+git -C "$cfw" add -A && git -C "$cfw" commit -q -m "2.0.2" && git -C "$cfw" tag 2.0.2
+mkdir -p "$tmp/vacia" && echo '<?php' > "$tmp/vacia/index.php"
+ejecutar "$tmp/web-limpia" --repo "$cfw" --etiqueta 2.0.2 --origen "$tmp/vacia"
+comprobar "sin cambios, no pide confirmar" '[ -z "$(git -C "$tmp/web-limpia" status --porcelain)" ] && ! grep -q "Revisa y confirma" "$tmp/salida.txt"'
 
 # 3. Migración desde 1.x.
 mig="$tmp/mig"
