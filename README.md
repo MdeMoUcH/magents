@@ -66,17 +66,26 @@ Copia `.claude/agents` y `.claude/skills`, añade `.claude/` y `.magents/` al `.
 
 Si el proyecto usa el framework [CFW](https://github.com/MdeMoUcH/cfw) (existe `cfw/general/class/Page.php`), instala además la skill `cfw`, que todos los agentes leen al empezar su fase: el núcleo no se toca, lo propio va en `cfw/specific/`, las mejoras para el framework se anotan como deuda «Para CFW» y cada fase tiene sus comprobaciones. Incluye el método para actualizar CFW en una web y para migrar una web a CFW por etapas, con un inventario en `.magents/migracion.md` y la web de origen en `.magents/origen/`. `./install.sh --cfw <ruta>` la fuerza, para una web que se va a migrar, y `--sin-cfw` la evita.
 
-Para migrar una web a CFW, sea de un CFW anterior o sin framework:
+Para empezar una web nueva sobre CFW, o el proyecto de una migración a CFW (de un CFW anterior o de PHP sin framework), usa `nueva-web-cfw.sh`:
 
 ```bash
-git clone --branch <etiqueta> https://github.com/MdeMoUcH/cfw.git mi-web && cd mi-web
-git remote rename origin cfw            # CFW queda como remoto de solo lectura
-git remote add origin <repositorio de la web>
-/ruta/a/magents/install.sh .
-mkdir -p .magents/origen                # copia aquí la web antigua; su volcado va en .magents/entorno/bd-inicial/
+# Web nueva
+./nueva-web-cfw.sh /ruta/mi-web [--origin <url del repositorio de la web>] [--etiqueta 2.0.0]
+
+# Migración
+./nueva-web-cfw.sh /ruta/mi-web --origen /ruta/web-antigua [--volcado bd.sql.gz] [--excluir uploads]... [--origin <url>]
 ```
 
-Después, `/preparar`, una primera `/tarea` que pida el inventario y el plan de migración, y una `/tarea` por etapa. Para actualizar CFW más adelante: `git fetch cfw && git merge <etiqueta>` y una `/tarea` que aplique `MIGRACION.md`.
+Clona CFW en la etiqueta (sin `--etiqueta`, la más alta), crea la rama `main`, deja CFW como remoto `cfw` con el `push` desactivado, añade `origin` si se lo das e instala magents con la skill `cfw`. En una web nueva crea `robots.txt` desde el ejemplo. En una migración, además:
+
+- Copia la web antigua a `.magents/origen/`, sin su `.git` ni las carpetas de `--excluir` (por ejemplo, subidas muy grandes, que el inventario no necesita).
+- Cambia en esa copia los valores de las claves de los `.ini` que parecen secretos (`pass`, `password`, `clave`, `secret`, `token`, `key`…) por `CAMBIADO-POR-MAGENTS`, y avisa de los PHP que parecen llevar contraseñas en el código, sin tocarlos. El original no se toca. `--con-secretos` copia sin cambiar nada.
+- Copia el volcado a `.magents/entorno/bd-inicial/10-volcado.sql[.gz|.xz]`.
+- Si la web antigua lleva CFW, busca en la historia de CFW el commit cuyo `cfw/general/` se le parece más. Si difiere en un 10 % de las líneas o menos, extrae ese CFW en `.magents/origen-cfw/` y deja en `.magents/origen-cfw.txt` el commit y cuánto difiere; si no, avisa.
+
+No hace commit ni push: al final te dice qué revisar y la orden de `push`, y la de `push --force` por si `origin` ya tiene un commit (un README creado con el repositorio). Sus pruebas, sin red ni Docker: `./nueva-web-cfw.test.sh`.
+
+Después, `/preparar`, una primera `/tarea` que pida el inventario y el plan de migración, y una `/tarea` por etapa. El inventario solo escribe `.magents/migracion.md`: la revisión de código lo contrasta con el origen, la seguridad y las pruebas se omiten, y antes de cerrar la tarea te pide que lo repases y contestes sus dudas. Para actualizar CFW más adelante: `git fetch cfw && git merge <etiqueta>` y una `/tarea` que aplique `MIGRACION.md`.
 
 ## Uso
 
@@ -107,7 +116,7 @@ Después, `/preparar`, una primera `/tarea` que pida el inventario y el plan de 
 .magents/scripts/comprobar-entorno.sh   # Busca fallos de estructura y muestra el estado, sin arrancar ni cambiar nada
 ```
 
-`guardar-iteracion.sh` es de uso interno de `/tarea`, y `ocultar-siembra.sh`, de `/calibrar`; no aparecen en el menú.
+`guardar-iteracion.sh` y `probar-migracion.sh` son de uso interno de `/tarea`, y `ocultar-siembra.sh`, de `/calibrar`; no aparecen en el menú.
 
 Lo que puede perder algo pide confirmación, tanto desde `menu.sh` como lanzado a mano: `reiniciar-bd.sh`, `restaurar-bd.sh` y `copiar-revision.sh` siempre, e `iniciar.sh` y `parar.sh` si el entorno está en marcha, porque se pierden los logs y temporales de los contenedores. Sin terminal o dentro de Claude Code no pregunta, para que los agentes no se queden esperando; esto incluye los comandos `!` de Claude Code. Para no preguntar en un uso propio, define `MAGENTS_CONFIRMADO=1`. Un script añade esa confirmación con una línea `# menu: confirmar: <motivo>` o `# menu: confirmar-si-en-marcha: <motivo>` y cargando `confirmar.sh`, y su descripción sale de la línea 2. En una terminal, los scripts e `install.sh` muestran una cabecera, que se omite para agentes y tuberías. El color sigue la misma regla: morado para el logo, verde para lo correcto, rojo para los errores y amarillo para lo que requiere atención. `NO_COLOR=1` lo desactiva.
 
@@ -115,6 +124,7 @@ Lo que puede perder algo pide confirmación, tanto desde `menu.sh` como lanzado 
 
 - Al empezar, `/tarea` ejecuta `reiniciar-bd.sh`, que guarda una copia completa en `.magents/bd-usuario/` y deja la BD de pruebas. Lo hace también si lo lanzas tú o un agente, pero solo la primera vez: mientras esa copia esté sin restaurar, los reinicios siguientes no copian nada.
 - Al terminar, `/tarea` ejecuta `restaurar-bd.sh`, que devuelve tus datos a la BD. Si la tarea cambió el esquema, aplica después los `.sql` de su carpeta `despliegue/`, los mismos que ejecutará producción, para dejar tus datos con el esquema nuevo. Por eso una tarea que cambia el esquema debe dejar ahí la migración, y la revisión de código rechaza si falta.
+- Antes, la migración ya se ha probado: si la tarea cambia el esquema, `/tarea` guarda la BD de pruebas antes del desarrollo, y `probador` le aplica esos `.sql` con `probar-migracion.sh` y prueba la web sobre el resultado. Un `.sql` que falla ahí es un rechazo, no un problema con tus datos al final.
 - Si una migración falla sobre tus datos, te lo dice y no se pierde nada: la copia no se borra nunca. Se guardan las cinco últimas.
 - Durante la tarea, la BD es la de pruebas: lo que crees en ese rato no se conserva. Si una tarea se queda a medias, `menu.sh` avisa de que hay una copia sin restaurar, y la recuperas con `restaurar-bd.sh`. Para volver a una copia anterior, `restaurar-bd.sh --copia <archivo>`; `--estado` las lista y `--descartar` da por buena la BD actual.
 - Solo MySQL y MariaDB. Con otro motor, `reiniciar-bd.sh` avisa y no copia. Las copias pueden tener datos personales: no se versionan ni se incluyen en `copiar-revision.sh`, y el hook impide a los agentes leerlas, cambiarlas o borrarlas. Tampoco les deja `reiniciar-bd.sh --sin-copia`, que borra sin copiar: eso solo lo lanzas tú.

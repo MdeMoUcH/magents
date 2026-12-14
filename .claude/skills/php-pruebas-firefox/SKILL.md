@@ -55,9 +55,10 @@ Las sondas que pida `triaje.md` (`magents-sonda-<algo>`, `magents_sonda_<algo>`)
 2. Si es este entorno, úsalo sin reiniciarlo y no lo pares al terminar. Reinícialo solo si el informe de desarrollo incluye cambios de entorno o pide reiniciarlo.
 3. Si no responde, arráncalo como allí se indique y vuelve a comprobarlo.
 4. Si el entorno no está definido o no arranca, no improvises otro: `BLOQUEADO`, y explica que hay que ejecutar `/preparar` o qué falla.
-5. Aplica los pasos adicionales del informe de desarrollo.
-6. Prueba solo en la versión de PHP con la que arranca el entorno, salvo que la tarea o `triaje.md` pidan otras de forma expresa, y entonces solo en los criterios que lo indiquen. Indícala en el informe y, si no coincide con la de producción de `proyecto.md`, añade el aviso.
-7. Si se piden varias versiones, confirma con `php -v` dentro del contenedor antes de cada tanda, también después de cada reinicio o restablecimiento de la BD: una variable como `PHP_VERSION` se pierde si no se repite en cada comando.
+5. Aplica los pasos adicionales del informe de desarrollo, salvo los que restablecen la BD o aplican el esquema si se prueba la migración (punto 6).
+6. **Migración**: si el prompt indica probar la migración, ejecuta `.magents/scripts/probar-migracion.sh <NNNN>` después del reinicio, si lo hay. Carga la BD de antes del desarrollo y le aplica los `.sql` de `despliegue/`; si el informe de desarrollo dice que solo algunos migran el esquema, pásale esos, en orden. Guarda su salida en `migracion.txt` de tu carpeta de evidencia: es la evidencia del criterio de la migración, y las pruebas se hacen sobre esa BD. Si sale con 3, ese criterio `FALLA` y no sigas, porque el resto se probaría sobre una BD a medias: `RECHAZADO`. Con otro error, `BLOQUEADO`. Cada vez que restablezcas la BD en esta ejecución, también al retomar, usa este script y no el comando de `proyecto.md`.
+7. Prueba solo en la versión de PHP con la que arranca el entorno, salvo que la tarea o `triaje.md` pidan otras de forma expresa, y entonces solo en los criterios que lo indiquen. Indícala en el informe y, si no coincide con la de producción de `proyecto.md`, añade el aviso.
+8. Si se piden varias versiones, confirma con `php -v` dentro del contenedor antes de cada tanda, también después de cada reinicio o restablecimiento de la BD: una variable como `PHP_VERSION` se pierde si no se repite en cada comando.
 
 **Evidencia anterior:** nunca borres ni sobrescribas evidencia de otra ejecución, aunque vayas a repetir esas pruebas o el prompt te pida sustituirla. Si el prompt indica una ejecución interrumpida, antes de reiniciar el entorno o restablecer la BD guarda en tu carpeta de evidencia el log de PHP y el estado que no se pueda recuperar.
 

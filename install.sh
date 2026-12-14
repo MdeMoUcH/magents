@@ -189,11 +189,12 @@ if [ -e "$entorno/iniciar.sh" ] || [ -e "$scripts/iniciar.sh" ]; then
     instalar_script reiniciar-bd.sh
     instalar_script guardar-bd.sh
     instalar_script restaurar-bd.sh
+    instalar_script probar-migracion.sh
   fi
 fi
 
 # Registro de lo instalado, para distinguir en la próxima instalación los cambios propios.
-(cd "$scripts" && sha256sum copiar-revision.sh comprobar-entorno.sh confirmar.sh guardar-iteracion.sh ocultar-siembra.sh menu.sh $(ls iniciar.sh parar.sh bd-comun.sh reiniciar-bd.sh guardar-bd.sh restaurar-bd.sh 2>/dev/null)) > "$instalados"
+(cd "$scripts" && sha256sum copiar-revision.sh comprobar-entorno.sh confirmar.sh guardar-iteracion.sh ocultar-siembra.sh menu.sh $(ls iniciar.sh parar.sh bd-comun.sh reiniciar-bd.sh guardar-bd.sh restaurar-bd.sh probar-migracion.sh 2>/dev/null)) > "$instalados"
 
 magents_pintar "1;32" "Instalado en $destino"
 echo

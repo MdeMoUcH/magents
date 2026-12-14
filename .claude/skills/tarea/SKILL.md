@@ -47,7 +47,7 @@ No indiques `model` al lanzarlos: cada uno usa el de su definición. Los subagen
 | 2 | `desarrollador` | `desarrollo-<n>.md` | rutas de `triaje.md` y `.magents/proyecto.md`; desde `n=2`, ruta del informe que rechazó |
 | 3 | `revisor-codigo` | `revision-codigo-<n>.md` | rutas de `triaje.md`, `desarrollo-<n>.md` y `.magents/proyecto.md`; verificaciones que se omiten, si las hay; si ya revisó una iteración, lo del paso 5 |
 | 4 | `revisor-seguridad` | `revision-seguridad-<n>.md` | rutas de `triaje.md` y `desarrollo-<n>.md`; si ya revisó una iteración, lo del paso 5 |
-| 5 | `probador` | `pruebas-<n>.md` | rutas de `triaje.md`, `desarrollo-<n>.md` y `.magents/proyecto.md`; commit base; carpeta de evidencia `capturas/<n>/`; métodos aceptados por el usuario; ejecución anterior de esta iteración, si la hay |
+| 5 | `probador` | `pruebas-<n>.md` | rutas de `triaje.md`, `desarrollo-<n>.md` y `.magents/proyecto.md`; commit base; carpeta de evidencia `capturas/<n>/`; métodos aceptados por el usuario; ejecución anterior de esta iteración, si la hay; si existe `tmp/bd-base.sql`, indicación de probar la migración |
 | 6 | `documentador` | `documentacion.md` | ruta de la carpeta de la tarea |
 
 ## Veredictos
@@ -132,6 +132,8 @@ Con `DUDAS`, añade a la misma consulta lo que el informe ya traiga de los demá
 
 **Tareas menores:** si «Verificaciones que se pueden omitir» de `triaje.md` propone alguna, mira «Tareas menores» de `.magents/proyecto.md`. Con `sí`, se omiten sin preguntar; con `no`, no se omiten. Si no dice nada o dice `preguntar`, añádelo a la misma consulta, con el motivo del triaje: si las omite en esta tarea, si además quiere que se omitan siempre que el triaje lo proponga (anota entonces `sí` en `proyecto.md`) o que no se pregunte más (anota `no`). Anota en el historial lo que se omite. Una verificación omitida se hace igualmente si `revisor-codigo` no confirma su condición, y lo que el triaje no propuso no se omite.
 
+**BD base:** si el plan cambia el esquema (lleva un `.sql` en `despliegue/`) y existe `.magents/scripts/probar-migracion.sh`, ejecuta `.magents/scripts/probar-migracion.sh --guardar <NNNN>` cuando el triaje quede en `LISTO` y antes de la comprobación de entorno. Guarda en `tmp/bd-base.sql` la BD de pruebas de antes del desarrollo, para que `probador` pruebe la migración sobre ella. Anótalo en el historial. Si el cambio de esquema entra en una iteración posterior, guárdala antes de lanzar `desarrollador` para esa iteración. Si falla, enséñale el error al usuario y pregúntale si sigue sin probar la migración, que entonces solo se aplicará al terminar.
+
 ### 3. Comprobación de entorno
 
 Es `probador` en modo de comprobación: confirma que se podrá probar antes de gastar desarrollo y revisiones. Si se omiten las pruebas por tarea menor, se omite también, aunque haya habido corrección de entorno. Si no, sáltala solo si se cumple todo esto: «Necesidades de prueba» de `triaje.md` dice «Ninguna», no ha habido corrección de entorno en esta tarea, `.magents/scripts/comprobar-entorno.sh` pasa justo antes y la URL base de `proyecto.md` responde con `curl`. Anótalo en el historial («Entorno: omitida, sin necesidades de prueba») y pasa al paso 4. Si `probador` se bloquea después por el entorno o el MCP, resuélvelo como cualquier `BLOQUEADO`: no cuenta como iteración.
@@ -212,3 +214,4 @@ Si ocurre alguno, lee su apartado en `${CLAUDE_SKILL_DIR}/casos.md` antes de act
 | El hook impide a un agente un borrado o un cambio que `proyecto.md` le pide | «Salir de la raíz» |
 | El plan cambia el entorno después del código, como un montaje sobre un archivo nuevo | «Cambio de entorno que depende del código» |
 | Hay una copia de la BD pendiente al empezar, o `restaurar-bd.sh` sale con error | «BD del usuario» |
+| La tarea es el inventario de una migración a CFW | «Inventario de una migración» |

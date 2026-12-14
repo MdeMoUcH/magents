@@ -68,3 +68,9 @@ Si el desarrollador responde que un hallazgo es erróneo, no lo decides tú: la 
 ## Cambio de commit base
 
 Si el usuario hace un commit antes de que empiece el desarrollo, cambia el commit base por el nuevo en su apartado de `estado.md`, anota el anterior en el historial y actualiza los cambios previos. Una vez empezado el desarrollo, el commit base ya no cambia.
+
+## Inventario de una migración
+
+Es la primera tarea de una migración a CFW («La tarea del inventario» de `.claude/skills/cfw/migracion.md`): solo escribe `.magents/migracion.md`. Sigue el flujo de siempre, con la seguridad y las pruebas omitidas por tarea menor si el triaje lo propone y el usuario lo acepta. Al pasar el documento a `revisor-codigo`, indícale que no está en el diff y que lo lea entero.
+
+Cuando la revisión de código apruebe y antes de `documentador`, enseña al usuario el resumen del inventario (número de ids por tipo, las etapas y las dudas, con su id) y dile que lo repase en `.magents/migracion.md`, porque sale solo de leer el código. Pregúntale con AskUserQuestion si responde ahora a las dudas o tiene correcciones, o si lo deja para más adelante. Lo que conteste entra en una iteración por decisión del usuario, solo de documentación («Iteraciones por decisión del usuario» de `SKILL.md`), que `desarrollador` aplica con el id de cada punto. Las dudas que deje siguen abiertas en el documento.

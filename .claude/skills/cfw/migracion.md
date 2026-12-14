@@ -20,7 +20,7 @@ Los criterios de aceptación incluyen lo que la web ya hacía: ver «Inventario�
 
 Vale igual para una web con un CFW anterior que para una sin framework: no se actualiza sobre su código. Se parte de un clon del CFW actual y se trae lo que la web hace. Es también lo que indica `INSTALACION.md` para un sitio 1.x que no comparte historia con CFW.
 
-- **Punto de partida**: el proyecto es un clon de CFW en una etiqueta, con magents instalado. La web de origen está copiada, solo para leerla, en `.magents/origen/`, y el volcado de su base de datos en `.magents/entorno/bd-inicial/`, de donde lo carga el entorno. `copiar-revision.sh` no copia ninguna de las dos carpetas. Si falta, pídela: no salgas de la carpeta a buscarla.
+- **Punto de partida**: el proyecto es un clon de CFW en una etiqueta, con magents instalado, normalmente creado con `nueva-web-cfw.sh` de magents. La web de origen está copiada, solo para leerla, en `.magents/origen/`, y el volcado de su base de datos en `.magents/entorno/bd-inicial/`, de donde lo carga el entorno. `copiar-revision.sh` no copia ninguna de las dos carpetas. Si falta, pídela: no salgas de la carpeta a buscarla.
 - **No cabe en una tarea.** La primera tarea es el inventario y el plan por etapas, sin tocar código. Cada etapa es después una `/tarea`.
 - **Nada del origen se copia tal cual**: se reescribe como página, ORM, plantilla y textos de `specific`, con las reglas de `DESARROLLO.md`. Tampoco se arrastran sus mecanismos de sesión, acceso, contraseñas o subida de archivos: se usan los de CFW.
 
@@ -28,7 +28,7 @@ Vale igual para una web con un CFW anterior que para una sin framework: no se ac
 
 El origen no trae `cfw/general/VERSION` ni comparte historia con el CFW actual. El guion de comprobación es «2.0.0 (desde 1.x)» de `MIGRACION.md`: cada punto se mira en el origen, y lo que le afecte entra en el inventario con su id o es una duda. Lo que más suele romper:
 
-- **Qué cambió en su núcleo.** Compara su `cfw/general/`, su `index.php` y su `.htaccess` con los del proyecto, fichero a fichero, y separa tres cosas: lo que es solo antigüedad (CFW lo cambió después), lo que la web modificó a propósito en el núcleo y lo que no se sabe. Lo segundo entra en el inventario; lo tercero es una duda. Si el usuario dispone del CFW de aquella época, pídeselo en `.magents/origen-cfw/`: con él la separación es exacta.
+- **Qué cambió en su núcleo.** Compara su `cfw/general/`, su `index.php` y su `.htaccess` con los del proyecto, fichero a fichero, y separa tres cosas: lo que es solo antigüedad (CFW lo cambió después), lo que la web modificó a propósito en el núcleo y lo que no se sabe. Lo segundo entra en el inventario; lo tercero es una duda. Si existe `.magents/origen-cfw/`, es el CFW de aquella época: con él la separación es exacta. `.magents/origen-cfw.txt` dice de qué commit de CFW sale y cuántas líneas de `cfw/general/` difieren del origen; si no son 0, lo que difiere es lo que la web cambió en su núcleo o una versión intermedia, y lo que no se pueda distinguir es una duda. Si no existe, pide al usuario ese CFW, si lo tiene. En la copia del origen, los valores `CAMBIADO-POR-MAGENTS` de los `.ini` son secretos que se quitaron al copiarla: no son un fallo de la web.
 - **`.htaccess`.** Se parte del de 2.0.0 y debajo de `# Reglas del sitio` van solo las reglas propias del origen, las que no venían en el `.htaccess` de su CFW. Una restricción de acceso hecha con `RewriteRule` (por IP, mantenimiento, un `[F]` sobre `/admin`) ya no cubre `/admin/...`, `/login`, `/404/` ni `index.php`: pasa a `Require`, o quedan abiertas. Una regla que llevaba `/login` o `/admin/...` a otra página se rehace redefiniendo la página.
 - **Estáticos y JS.** El CSS y el JS que el origen cambió en `css/style.css` o `js/main.js` pasan a `css/sitio.css` y `js/sitio.js`. Prototype, TableKit, `md5.js` y jQuery 1.7.1 desaparecen: el JS propio que los use se reescribe (las tablas, con `tabla.js`), y jQuery solo se carga en `/login`. `robots.txt` se crea desde `robots.txt.ejemplo`. Las URL con `/` absoluta en plantillas, CSS y JS se pasan a `urlbase` o a rutas relativas, aunque producción esté en la raíz.
 - **Esquema propio.** Las tablas, columnas y datos que el origen añadió a su `db.sql` van a `cfw/specific/sql/`; `db.sql` se queda el de CFW.
@@ -57,7 +57,7 @@ El origen no trae `cfw/general/VERSION` ni comparte historia con el CFW actual. 
 
 ### Inventario
 
-Se guarda en `.magents/migracion.md` y lo mantiene el `documentador`. Recoge, leyendo el origen:
+Se guarda en `.magents/migracion.md`: lo escribe `desarrollador` en la tarea del inventario y después lo mantiene `documentador`. Recoge, leyendo el origen:
 
 - Cada URL pública y de administración, con su método, sus parámetros, quién puede usarla y qué hace.
 - Formularios, correos que envía, archivos que sube o genera, tareas programadas y destinos externos.
@@ -66,10 +66,22 @@ Se guarda en `.magents/migracion.md` y lo mantiene el `documentador`. Recoge, le
 - En un origen 1.x, cada punto de «2.0.0 (desde 1.x)» de `MIGRACION.md` que le afecte.
 - Lo que el origen tiene y CFW no, marcando lo que serviría a cualquier web: va «Para CFW».
 - Lo que no se entiende o no se puede comprobar leyendo: son dudas para el usuario.
+- La cobertura: cada archivo de `.magents/origen/`, salvo los idénticos a los de `.magents/origen-cfw/`, con los ids que lo cubren o el motivo por el que no tiene función propia (una librería de terceros, una copia de seguridad, un archivo que nada carga). Una carpeta entera con el mismo motivo va en una línea. Así se ve que no queda nada sin leer.
 
 El inventario sale solo de leer: la web de origen no se arranca. Por eso el usuario lo repasa antes de planificar las etapas, y lo que añada o corrija entra con su id. Lo que solo se vería con la web en marcha, como un comportamiento que dependa de los datos o del servidor, se anota como duda.
 
 Cada elemento lleva un id (`M001`…) y un estado: pendiente, migrado en la tarea `<NNNN>`, descartado por el usuario o sustituido por una función de CFW.
+
+### La tarea del inventario
+
+Es una `/tarea` que solo escribe `.magents/migracion.md`, con el inventario y el plan por etapas. En cada fase:
+
+- **Triaje**: no hace el inventario. Mide el origen (carpetas, archivos de PHP, tablas, URL del `.htaccess`), decide la estructura del documento y escribe criterios que se comprueban leyendo: la cobertura de cada archivo del origen, cada tabla del volcado o del esquema, cada punto de «2.0.0 (desde 1.x)» mirado, ningún correo, nombre ni contraseña copiado, y el plan por etapas con los ids de cada una. Propone omitir la revisión de seguridad y las pruebas («Tareas menores»: el documento no se sirve ni se ejecuta). La BD de pruebas se consulta solo para leer el esquema; el origen no se arranca.
+- **Desarrollo**: lee el origen y escribe el documento. No cambia nada más del proyecto: ni código, ni `bd-inicial/`, ni `despliegue/`.
+- **Revisión de código**: el diff de git no lo muestra, porque `.magents/` no se versiona: lee entero `.magents/migracion.md`, también en las revisiones incrementales, y contrástalo con `.magents/origen/` por muestreo y en lo que más rompe (accesos, contraseñas, subidas, correos, esquema propio). Es bloqueante un archivo del origen sin cobertura, una URL, tabla o formulario que falte, un dato personal copiado o una afirmación que el código del origen contradiga.
+- **Documentación**: la ficha de la tarea cuenta cuántos ids hay y cuántas dudas quedan; no reescribe el inventario.
+
+Al terminar, el usuario repasa el inventario y contesta sus dudas. Lo que cambie entra en una iteración por decisión del usuario, solo de documentación, antes de cerrar la tarea («Inventario de una migración» de `casos.md` de `/tarea`). Las dudas que él deje para más adelante siguen en el documento.
 
 ### Plan por etapas
 
@@ -83,5 +95,7 @@ Los cambios de esquema y la conversión de datos van:
 - como archivos SQL o scripts repetibles en `despliegue/` de la tarea, probados contra una copia en el entorno local;
 - los del sitio, también en `cfw/specific/sql/`, con su numeración;
 - como archivo numerado en `.magents/entorno/bd-inicial/`, detrás del volcado, para que las tareas siguientes prueben con el esquema nuevo.
+
+`probador` aplica esos `.sql` de `despliegue/` sobre la BD de antes del desarrollo, que es el volcado real, y prueba sobre el resultado (`probar-migracion.sh`): así se prueba lo que se ejecutará en producción con sus datos de verdad, no solo una BD cargada desde cero.
 
 La copia es la real de producción, por decisión del usuario: no hace falta anonimizarla. Aun así, no copies correos, nombres ni contraseñas a los informes, a la ficha ni a `migracion.md`: cita la tabla, la columna y el id de la fila. Las capturas sí pueden mostrar datos de la copia: en una migración, el `documentador` no las borra por eso, solo si muestran contraseñas, claves u otros secretos.
