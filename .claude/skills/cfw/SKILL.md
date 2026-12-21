@@ -67,7 +67,7 @@ Lo demás de esta skill vale igual.
   - Un `fetch` propio a una página con sesión envía `X-Requested-With: XMLHttpRequest` y trata el 401, como `tabla.js` («Páginas»).
   - En `cfw/specific/sql/`, nada de contraseñas reales: se versiona.
 - **Revisión de código**: además de lo habitual:
-  - Que nada del núcleo haya cambiado: `git diff --stat <commit base> -- cfw/general cfw/includes.php cfw/index.php index.php db.sql css/cfw js/cfw img/cfw`, y en `git diff <commit base> -- .htaccess`, nada entre `# CFW: inicio` y `# CFW: fin`.
+  - Que nada del núcleo haya cambiado: `git diff --stat <commit base> -- cfw/general cfw/includes.php cfw/index.php index.php db.sql css/cfw js/cfw img/cfw`, y en `git diff <commit base> -- .htaccess`, nada entre `# CFW: inicio` y `# CFW: fin`. En un encargo, lo mismo en los bloques de esas rutas de `informes/cambios.diff`.
   - Las URL con `/` absoluta en lo nuevo (por ejemplo, `href="/`, `src="/`, `url(/`, `Location: /`): fallan en una subcarpeta, y en un entorno servido en la raíz no se ven.
   - Que lo nuevo en `specific` herede de su base en vez de copiarla.
   - Que no use nombres reservados.

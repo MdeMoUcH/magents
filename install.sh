@@ -55,6 +55,9 @@ done
 if grep -qs '^Pendiente:' "$destino/.magents"/calibracion/*/estado.md; then
   a_medias="$a_medias una calibración con el defecto sin deshacer (ejecuta /calibrar);"
 fi
+if [ -f "$destino/.magents/autopilot/estado.md" ] && ! awk '/^## Fase/ { leer = 1; next } leer && NF { print; exit }' "$destino/.magents/autopilot/estado.md" | grep -qi 'terminad'; then
+  a_medias="$a_medias un encargo sin terminar (/encargo continuar);"
+fi
 if [ -f "$destino/.magents/bd-usuario/pendiente" ]; then
   a_medias="$a_medias una copia de la BD sin restaurar (restaurar-bd.sh);"
 fi
@@ -62,8 +65,8 @@ if [ -n "$a_medias" ]; then
   magents_aviso "AVISO: hay algo a medias en $destino:${a_medias%;}. Reinstalar ahora cambia las reglas a mitad; es mejor terminarlo antes."
 fi
 
-agentes=(preparador triaje desarrollador revisor-codigo revisor-seguridad probador documentador)
-skills=(preparar tarea calibrar magents-normas php-preparacion php-triaje php-desarrollo php-revision-codigo php-revision-seguridad php-pruebas-firefox php-documentacion)
+agentes=(preparador planificador triaje desarrollador revisor-codigo revisor-seguridad probador documentador)
+skills=(preparar tarea encargo calibrar magents-normas php-preparacion php-planificacion php-triaje php-desarrollo php-revision-codigo php-revision-seguridad php-pruebas-firefox php-documentacion)
 
 mkdir -p "$destino/.claude/agents" "$destino/.claude/skills"
 # Nombres antiguos de versiones anteriores de magents: si se quedaran, habría dos agentes de triaje.
@@ -90,6 +93,7 @@ fi
 # Solo sirve para desarrollar magents.
 rm -f "$destino/.claude/skills/magents-normas/limite-carpeta.test.cjs"
 rm -f "$destino/.claude/skills/php-preparacion/plantillas/scripts/bd.test.sh"
+rm -f "$destino/.claude/skills/php-preparacion/plantillas/scripts/copia-base.test.sh"
 
 # Ni magents ni lo que generan los agentes se versionan. El .htaccess protege .magents/ solo en Apache.
 gitignore="$destino/.gitignore"
@@ -153,6 +157,7 @@ instalar_script copiar-revision.sh
 instalar_script comprobar-entorno.sh
 instalar_script confirmar.sh
 instalar_script guardar-iteracion.sh
+instalar_script copia-base.sh
 instalar_script ocultar-siembra.sh
 instalar_script menu.sh
 dirname "$origen" > "$scripts/.ruta-magents"
@@ -195,7 +200,7 @@ if [ -e "$entorno/iniciar.sh" ] || [ -e "$scripts/iniciar.sh" ]; then
 fi
 
 # Registro de lo instalado, para distinguir en la próxima instalación los cambios propios.
-(cd "$scripts" && sha256sum copiar-revision.sh comprobar-entorno.sh confirmar.sh guardar-iteracion.sh ocultar-siembra.sh menu.sh $(ls iniciar.sh parar.sh bd-comun.sh reiniciar-bd.sh guardar-bd.sh restaurar-bd.sh probar-migracion.sh 2>/dev/null)) > "$instalados"
+(cd "$scripts" && sha256sum copiar-revision.sh comprobar-entorno.sh confirmar.sh guardar-iteracion.sh copia-base.sh ocultar-siembra.sh menu.sh $(ls iniciar.sh parar.sh bd-comun.sh reiniciar-bd.sh guardar-bd.sh restaurar-bd.sh probar-migracion.sh 2>/dev/null)) > "$instalados"
 
 magents_pintar "1;32" "Instalado en $destino"
 echo
@@ -236,3 +241,4 @@ elif [ -n "$(git -C "$destino" ls-files -- .claude)" ]; then
 fi
 echo "Abre Claude Code en el proyecto, acepta la confianza de la carpeta (sin ella no arranca el MCP de Firefox) y ejecuta: /preparar"
 echo "Después, para cada tarea: /tarea <descripción>"
+echo "Para un trabajo de varias tareas sin estar delante: /encargo <descripción>"

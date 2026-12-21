@@ -566,6 +566,14 @@ caso('bloquea', 'Write en las copias de la BD', decision({ tool_name: 'Write', t
 caso('bloquea', 'Grep en las copias de la BD', decision({ tool_name: 'Grep', tool_input: { pattern: 'a', path: '.magents/bd-usuario' } }));
 caso('bloquea', 'reiniciar-bd.sh --sin-copia', bash('.magents/scripts/reiniciar-bd.sh --sin-copia'));
 caso('bloquea', 'reiniciar-bd.sh --sin-copia con bash', bash('bash .magents/scripts/reiniciar-bd.sh --sin-copia 2>&1 | tail -3', 'solo-magents'));
+caso('permite', 'copia-base.sh lista, agente que no programa', bash('.magents/scripts/copia-base.sh lista 0003 | sort -u', 'solo-magents'));
+caso('permite', 'leer copia-base.sh, agente que no programa', bash('cat .magents/scripts/copia-base.sh', 'solo-magents'));
+caso('bloquea', 'copia-base.sh deshacer, agente que no programa', bash('.magents/scripts/copia-base.sh deshacer 0003', 'solo-magents'));
+caso('bloquea', 'copia-base.sh borrar con bash, agente que no programa', bash('bash .magents/scripts/copia-base.sh borrar 0003 2>&1 | tail -1', 'solo-magents'));
+caso('bloquea', 'copia-base.sh cambios dentro de bash -c, agente que no programa', bash('bash -c ".magents/scripts/copia-base.sh cambios 0003"', 'solo-magents'));
+caso('bloquea', 'copia-base.sh guardar tras ;, agente que no programa', bash('ls; .magents/scripts/copia-base.sh guardar 0003', 'solo-magents'));
+caso('bloquea', 'copia-base.sh con la orden en una variable, agente que no programa', bash('o=deshacer; .magents/scripts/copia-base.sh "$o" 0003', 'solo-magents'));
+caso('permite', 'copia-base.sh deshacer, orquestador', bash('.magents/scripts/copia-base.sh deshacer 0003'));
 caso('permite', 'reiniciar-bd.sh', bash('.magents/scripts/reiniciar-bd.sh', 'solo-magents'));
 caso('permite', 'restaurar-bd.sh --estado', bash('.magents/scripts/restaurar-bd.sh --estado'));
 caso('permite', 'restaurar-bd.sh con copia y migración', bash('.magents/scripts/restaurar-bd.sh --copia 20260101-000000.sql .magents/tareas/1/tmp/01-a.sql'));

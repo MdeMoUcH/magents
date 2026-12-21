@@ -557,6 +557,15 @@ class Analizador {
     this.profundidad += 1;
     if (this.profundidad > 8) bloquea('comando demasiado anidado para verificarlo');
     if (/reiniciar-bd\.sh\b[^\n;&|]*--sin-copia/.test(texto)) bloquea('reiniciar-bd.sh --sin-copia borra la BD sin guardar los datos del usuario: solo lo ejecuta él');
+    if (this.soloMagents) {
+      // copia-base.sh: los agentes que no programan solo pueden usar «lista»; lo demás escribe en el proyecto y es del orquestador de /encargo.
+      for (const m of texto.matchAll(/copia-base\.sh\b([^\n;&|)]*)/g)) {
+        const orden = m[1].trim().split(/\s+/)[0] || '';
+        if (/^(guardar|cambios|deshacer|borrar)$/.test(orden) || /^["'$`\\]/.test(orden)) {
+          bloquea('copia-base.sh: solo puedes usar «lista»; guardar, cambios, deshacer y borrar los ejecuta el orquestador de /encargo');
+        }
+      }
+    }
     const { ordenes, internos, entradas } = analizarSintaxis(texto, {
       PWD: this.cwd,
       CLAUDE_PROJECT_DIR: this.raiz,

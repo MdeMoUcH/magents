@@ -22,6 +22,8 @@ Si no hay descripción de la tarea, pregúntala. Si la descripción es `continua
 
 Lee `${CLAUDE_SKILL_DIR}/../magents-normas/SKILL.md`: sus normas valen también para ti, y los subagentes ya las cargan.
 
+Si sigues esta skill desde `/encargo`, o al retomar una tarea cuyo `estado.md` tiene el apartado «Encargo», lee también `${CLAUDE_SKILL_DIR}/encargo.md`: cambia lo que aquí se pregunta al usuario. Fuera de un encargo no lo leas.
+
 ## Flujo
 
 ```
