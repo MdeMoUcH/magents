@@ -2,7 +2,7 @@
 // Hook PreToolUse de los agentes de magents: bloquea lo que salga de la raíz del proyecto.
 // Es una barrera ante errores, no un aislamiento: no ve lo que haga el código PHP o JS al ejecutarse,
 // ni lo que hagan los scripts de .magents/scripts/. Ante la duda, bloquea.
-// Con el argumento solo-magents (agentes que no programan), además solo deja escribir en .magents/ y en sondas magents-sonda-* o magents_sonda_*.
+// Con el argumento solo-magents (agentes que no programan), además solo deja escribir en .magents/ y en sondas magents-sonda-* o magents_sonda_* (y en lo que haya dentro de una carpeta sonda).
 // De lo que se ejecuta dentro de un contenedor solo mira las órdenes que escriben en el proyecto montado.
 'use strict';
 const fs = require('fs');
@@ -33,6 +33,15 @@ const VARIABLES_DOCKER = /^(DOCKER_HOST|DOCKER_CONTEXT|DOCKER_CONFIG|COMPOSE_PRO
 const CLAVES = new Set(['if', 'then', 'elif', 'else', 'fi', 'for', 'while', 'until', 'do', 'done', 'case', 'esac', '!', '{', '}', 'function']);
 const CON_PATRON = new Set(['grep', 'egrep', 'fgrep', 'rg', 'sed', 'awk', 'gawk', 'mawk', 'nawk']);
 const AWK = /^[gmn]?awk$/;
+// Opciones cuyo valor (en el argumento siguiente o tras «=») es un patrón, una expresión o una asignación, no una ruta.
+const VALOR_NO_RUTA = {
+  grep: /^(-e|--regexp|--exclude|--exclude-dir|--include)$/, egrep: /^(-e|--regexp|--exclude|--exclude-dir|--include)$/,
+  fgrep: /^(-e|--regexp|--exclude|--exclude-dir|--include)$/, rg: /^(-e|--regexp|-g|--glob|--iglob|-t|--type|-T|--type-not)$/,
+  sed: /^(-e|--expression)$/,
+  awk: /^(-v|-F|--assign|--field-separator)$/,
+  tar: /^--(exclude|include)$/,
+  zip: /^(-x|--exclude|-i|--include)$/,
+};
 // Clientes que se conectan a una base de datos: solo a la del entorno local.
 const CLIENTES_BD = new Set(['mysql', 'mariadb', 'mysqldump', 'mariadb-dump', 'mysqladmin', 'mariadb-admin', 'psql', 'pg_dump', 'pg_dumpall',
   'pg_restore', 'mongosh', 'mongo', 'mongodump', 'redis-cli']);
@@ -96,6 +105,115 @@ function anfitrionDe(url) {
 
 function dentroDe(ruta, base) {
   return ruta === base || ruta.startsWith(base === '/' ? '/' : base + '/');
+}
+
+// Lo que hace una expresión de sed fuera de su texto: archivos que escribe (w, W, s///w), que lee (r, R) y órdenes (e, s///e).
+// dudoso: no se ha podido interpretar entera.
+function analizarSed(texto) {
+  const r = { escribe: [], lee: [], ordenes: [], ejecutaTexto: false, dudoso: false };
+  const n = texto.length;
+  let i = 0;
+  const blancos = () => { while (i < n && (texto[i] === ' ' || texto[i] === '\t')) i += 1; };
+  // Hasta el final de la línea; en a, i y c, una línea acabada en \ sigue en la siguiente.
+  const linea = (conContinuacion) => {
+    let fin = texto.indexOf('\n', i);
+    if (fin < 0) fin = n;
+    while (conContinuacion && fin < n && texto[fin - 1] === '\\') {
+      const siguiente = texto.indexOf('\n', fin + 1);
+      fin = siguiente < 0 ? n : siguiente;
+    }
+    const valor = texto.slice(i, fin);
+    i = fin;
+    return valor;
+  };
+  const hasta = (d) => {
+    while (i < n) {
+      if (texto[i] === '\\') { i += 2; continue; }
+      if (texto[i] === d) { i += 1; return true; }
+      i += 1;
+    }
+    return false;
+  };
+  const direccion = () => {
+    if (texto[i] === '/') { i += 1; return hasta('/'); }
+    if (texto[i] === '\\') { const d = texto[i + 1]; i += 2; return d !== undefined && hasta(d); }
+    while (i < n && /[0-9$~+]/.test(texto[i])) i += 1;
+    return true;
+  };
+  while (i < n) {
+    while (i < n && /[\s;]/.test(texto[i])) i += 1;
+    if (i >= n) break;
+    if (texto[i] === '#') { linea(false); continue; }
+    if (!direccion()) { r.dudoso = true; break; }
+    blancos();
+    if (texto[i] === ',') {
+      i += 1;
+      blancos();
+      if (!direccion()) { r.dudoso = true; break; }
+      blancos();
+    }
+    while (texto[i] === '!') { i += 1; blancos(); }
+    const c = texto[i];
+    i += 1;
+    if (c === undefined) break;
+    if ('{}='.includes(c)) continue;
+    if ('dDgGhHnNpPxzF'.includes(c)) continue;
+    if ('qQlL'.includes(c)) { blancos(); while (i < n && /[0-9]/.test(texto[i])) i += 1; continue; }
+    if (':btTv'.includes(c)) { while (i < n && !/[;\n}]/.test(texto[i])) i += 1; continue; }
+    if ('aic'.includes(c)) { linea(true); continue; }
+    if ('rRwW'.includes(c)) {
+      blancos();
+      const archivo = linea(false).replace(/\s+$/, '');
+      if (!archivo) { r.dudoso = true; break; }
+      ('wW'.includes(c) ? r.escribe : r.lee).push(archivo);
+      continue;
+    }
+    if (c === 'e') {
+      blancos();
+      const orden = linea(false).trim();
+      if (orden) r.ordenes.push(orden);
+      else r.ejecutaTexto = true;
+      continue;
+    }
+    if (c === 's' || c === 'y') {
+      const d = texto[i];
+      i += 1;
+      if (d === undefined || d === '\n' || d === '\\' || !hasta(d) || !hasta(d)) { r.dudoso = true; break; }
+      if (c === 'y') continue;
+      while (i < n && /[gpiImMe0-9]/.test(texto[i])) {
+        if (texto[i] === 'e') r.ejecutaTexto = true;
+        i += 1;
+      }
+      if (texto[i] === 'w') {
+        i += 1;
+        blancos();
+        const archivo = linea(false).replace(/\s+$/, '');
+        if (!archivo) { r.dudoso = true; break; }
+        r.escribe.push(archivo);
+      }
+      continue;
+    }
+    r.dudoso = true;
+    break;
+  }
+  return r;
+}
+
+// Comodín del shell (*, ? y [...]) a expresión regular, para comparar con un nombre.
+function comodinARegex(patron) {
+  let er = '';
+  for (let i = 0; i < patron.length; i += 1) {
+    const c = patron[i];
+    if (c === '*') er += '.*';
+    else if (c === '?') er += '.';
+    else if (c === '[') {
+      const fin = patron.indexOf(']', i + 2);
+      if (fin < 0) { er += '\\['; continue; }
+      er += `[${patron.slice(i + 1, fin).replace(/^!/, '^').replace(/\\/g, '\\\\')}]`;
+      i = fin;
+    } else er += c.replace(/[.+^${}()|\\\/]/g, '\\$&');
+  }
+  return new RegExp(`^${er}$`);
 }
 
 // Parte un comando en órdenes simples. No es un intérprete completo: lo que no entiende se marca como dinámico.
@@ -328,7 +446,10 @@ class Analizador {
   resolver(ruta, cwd = this.cwd) {
     const sinComodines = ruta.replace(/[*?[].*$/, '');
     if (this.contenedor) return path.posix.resolve(cwd, sinComodines || '.');
-    return real(path.resolve(cwd, sinComodines || '.'));
+    const absoluta = path.resolve(cwd, sinComodines || '.');
+    // /dev/stdout, /dev/stderr, /dev/stdin y /dev/fd/N son enlaces a /proc/<pid>/fd/…: se juzgan por su nombre.
+    if (SALIDAS_INOFENSIVAS.has(absoluta) || absoluta === '/dev/stdin' || /^\/dev\/fd\/\d+$/.test(absoluta)) return absoluta;
+    return real(absoluta);
   }
 
   // El entorno local: esta máquina o la de la URL base de proyecto.md.
@@ -359,12 +480,36 @@ class Analizador {
       || dentroDe(ruta, path.join(HOME, '.claude/projects')) && /\/(tasks|tool-results)(\/|$)/.test(ruta);
   }
 
+  // Un comodín como .magents/*/*.sql puede alcanzar las copias de la BD aunque su parte fija no lo haga.
+  comodinEnCopias(texto) {
+    if (!/[*?[]/.test(texto)) return;
+    const copias = path.join(this.raiz, COPIAS_BD);
+    if (!fs.existsSync(copias)) return;
+    let coincide;
+    if (typeof fs.globSync === 'function') {
+      try {
+        coincide = fs.globSync(texto, { cwd: this.cwd }).some((m) => dentroDe(real(path.resolve(this.cwd, m)), copias));
+      } catch {
+        coincide = undefined;
+      }
+    }
+    // Sin globSync, basta con que la parte fija esté por encima de la carpeta.
+    if (coincide === undefined) coincide = dentroDe(copias, this.resolver(texto));
+    if (coincide) bloquea(`${texto} alcanza ${COPIAS_BD}/, que guarda copias de la BD del usuario: escribe un comodín que no la incluya`);
+  }
+
   comprobarLectura(texto) {
     if (this.contenedor) return;
+    this.comodinEnCopias(texto);
     const ruta = this.resolver(texto);
     if (dentroDe(ruta, path.join(this.raiz, COPIAS_BD))) bloquea(`${COPIAS_BD}/ guarda copias de la BD del usuario: solo las usan guardar-bd.sh y restaurar-bd.sh`);
     if (ruta === '/dev/urandom' || ruta === '/dev/zero' || ruta === '/dev/stdin' || SALIDAS_INOFENSIVAS.has(ruta)) return;
     if (!this.lecturaPermitida(ruta)) bloquea(`la ruta ${ruta} está fuera de la raíz del proyecto`);
+  }
+
+  // Una sonda es un archivo o carpeta magents-sonda-* o magents_sonda_*, o cualquier cosa dentro de una carpeta sonda.
+  enSonda(ruta) {
+    return this.dentro(ruta) && path.relative(this.raiz, ruta).split(path.sep).some((parte) => SONDA.test(parte));
   }
 
   // bajo: se escribe en algo de dentro de esa carpeta, no en la carpeta entera (find -delete).
@@ -389,7 +534,8 @@ class Analizador {
     }
     if (ruta === path.join(this.raiz, ARCHIVO_RUTAS)) bloquea(`${ARCHIVO_RUTAS} solo lo edita el usuario`);
     if (dentroDe(ruta, path.join(this.raiz, COPIAS_BD))) bloquea(`${COPIAS_BD}/ guarda copias de la BD del usuario: solo las usan guardar-bd.sh y restaurar-bd.sh`);
-    if (this.soloMagents && !dentroDe(ruta, path.join(this.raiz, '.magents')) && !SONDA.test(path.basename(ruta))
+    this.comodinEnCopias(texto);
+    if (this.soloMagents && !dentroDe(ruta, path.join(this.raiz, '.magents')) && !this.enSonda(ruta)
       && !this.autorizadas.some((base) => dentroDe(ruta, base))) {
       bloquea(`este agente solo escribe en .magents/ (los temporales, en la carpeta tmp/ de la tarea) y en sondas llamadas magents-sonda-<algo> o magents_sonda_<algo>; ${ruta} no lo es`);
     }
@@ -492,6 +638,8 @@ class Analizador {
       return this.clienteBd(nombre, argumentos);
     }
     if (nombre === 'curl' || nombre === 'wget') return this.descarga(nombre, argumentos);
+    this.recorridoPorCopias(nombre, argumentos);
+    if (nombre === 'sed') this.sed(argumentos);
     if (nombre === 'find') return this.find(argumentos);
     if (nombre === 'xargs') return this.xargs(argumentos);
     if (nombre === 'dd') {
@@ -584,6 +732,9 @@ class Analizador {
         const pegado = a.texto.match(/^--target-directory=(.+)$/);
         if (pegado) destino = { ...a, texto: pegado[1] };
         else if (a.texto === '-t' && argumentos[i + 1]) destino = argumentos[(i += 1)];
+        // En rsync, el valor de --exclude, --include y --filter es un patrón, no una ruta.
+        else if (verbo === 'rsync' && /^(--exclude|--include|--filter|-f)$/.test(a.texto)) i += 1;
+        else if (verbo === 'rsync' && /^--(exclude|include|filter)=/.test(a.texto)) continue;
         else resto.push(a);
       }
       const lista = this.posicionales(resto);
@@ -658,8 +809,14 @@ class Analizador {
       const sueltos = this.posicionales(argumentos);
       if (!sueltos.length || sueltos.some((a) => a.texto === '-')) this.codigoDeEntrada = true;
     }
-    let lista = this.posicionales(argumentos);
-    if (CON_PATRON.has(verbo) && !argumentos.some((a) => /^(-e|-f|--regexp|--file)/.test(a.texto))) lista = lista.slice(1);
+    const noRuta = VALOR_NO_RUTA[AWK.test(verbo) ? 'awk' : verbo];
+    const sinValores = noRuta ? argumentos.filter((a, n) => {
+      if (n > 0 && noRuta.test(argumentos[n - 1].texto) && !argumentos[n - 1].dinamica) return false;
+      const igual = a.texto.match(/^(--?[^=]+)=/);
+      return !(igual && noRuta.test(igual[1]));
+    }) : argumentos;
+    let lista = this.posicionales(sinValores);
+    if (CON_PATRON.has(verbo) && !argumentos.some((a) => /^(-e|-f|--regexp|--file|--expression)/.test(a.texto))) lista = lista.slice(1);
     for (const a of lista) {
       if (a.dinamica) {
         if (verbo === 'cd' || verbo === 'pushd') this.cwdConocido = false;
@@ -712,6 +869,108 @@ class Analizador {
       else continue;
       if (palabra.dinamica || !this.esLocal(anfitrion.toLowerCase())) {
         bloquea(`${nombre} hacia ${palabra.dinamica ? 'un servidor calculado' : anfitrion} no está permitido: la base de datos de pruebas es la del entorno local`, true);
+      }
+    }
+  }
+
+  // sed puede escribir (w, W, s///w), leer (r, R) y ejecutar (e, s///e) desde su expresión.
+  sed(argumentos) {
+    const expresiones = [];
+    let explicita = false;
+    for (let i = 0; i < argumentos.length; i += 1) {
+      const t = argumentos[i].texto;
+      if (t === '--') break;
+      let expresion = null;
+      let guion = null;
+      if (/^(-e|--expression)$/.test(t)) expresion = argumentos[(i += 1)];
+      else if (t.startsWith('--expression=')) expresion = { texto: t.slice(13) };
+      else if (/^(-f|--file)$/.test(t)) guion = argumentos[(i += 1)];
+      else if (t.startsWith('--file=')) guion = { texto: t.slice(7) };
+      else if (/^-[a-zA-Z]*e$/.test(t)) expresion = argumentos[(i += 1)];
+      else if (/^-[a-zA-Z]*f$/.test(t)) guion = argumentos[(i += 1)];
+      if (expresion || guion) explicita = true;
+      if (expresion) expresiones.push(expresion.texto);
+      if (guion && !guion.dinamica && !this.contenedor) {
+        const ruta = this.resolver(guion.texto);
+        try {
+          if (this.dentro(ruta) && fs.statSync(ruta).size <= 500000) expresiones.push(fs.readFileSync(ruta, 'utf8'));
+        } catch {
+          // Si no existe, sed fallará sin hacer nada.
+        }
+      }
+    }
+    if (!explicita) {
+      const primera = this.posicionales(argumentos.filter((a, n) => !/^(-l|--line-length)$/.test(argumentos[n - 1]?.texto || '')))[0];
+      if (primera) expresiones.push(primera.texto);
+    }
+    for (const texto of expresiones) {
+      const r = analizarSed(texto);
+      if (r.ejecutaTexto) bloquea('sed con e (o con la opción e de s) ejecuta como orden el texto que procesa y no se puede verificar');
+      for (const orden of r.ordenes) this.analizar(orden);
+      for (const archivo of r.escribe) this.comprobarEscritura(archivo, true);
+      for (const archivo of r.lee) this.comprobarLectura(archivo);
+      if (r.dudoso && /(^|[\s;{}!\/])[wWrRe]([\s;]|$)/.test(texto)) {
+        bloquea('no se puede interpretar la expresión de sed y podría escribir, leer o ejecutar (w, r, e); simplifícala o usa otra orden');
+      }
+    }
+  }
+
+  // Una búsqueda o copia recursiva desde una carpeta que contiene las copias de la BD del usuario las recorre también.
+  recorridoPorCopias(nombre, argumentos) {
+    if (this.contenedor) return;
+    const copias = path.join(this.raiz, COPIAS_BD);
+    if (!fs.existsSync(copias)) return;
+    const textos = argumentos.map((a) => a.texto);
+    const corta = (letras) => textos.some((t) => new RegExp(`^-[a-zA-Z]*[${letras}]`).test(t) && !t.startsWith('--'));
+    // Excluir: el valor de la opción, en el argumento siguiente o tras «=», tiene que alcanzar bd-usuario o .magents.
+    const excluye = (opcion) => textos.some((t, n) => {
+      const igual = t.match(/^(--?[^=]+)=(.*)$/);
+      const valor = igual && opcion.test(igual[1]) ? igual[2] : (opcion.test(t) ? textos[n + 1] : null);
+      if (valor == null) return false;
+      const limpio = valor.replace(/^!/, '').replace(/\/+$/, '');
+      return /(^|\/)(bd-usuario|\.magents)(\/|$)/.test(limpio) || ['bd-usuario', '.magents'].some((b) => comodinARegex(path.basename(limpio)).test(b));
+    });
+    let recursivo = false;
+    let excluida = false;
+    let raices = this.posicionales(argumentos).filter((a) => !a.dinamica).map((a) => a.texto);
+    if (/^[ef]?grep$/.test(nombre)) {
+      recursivo = corta('rR') || textos.some((t, n) => /^--(dereference-)?recursive$|^--directories=recurse$/.test(t) || (t === '-d' && textos[n + 1] === 'recurse'));
+      // Con --include solo se leen los archivos que casan: las copias son .sql y «pendiente».
+      const incluidos = textos.flatMap((t, n) => (t.startsWith('--include=') ? [t.slice(10)] : (t === '--include' ? [textos[n + 1] || ''] : [])));
+      excluida = excluye(/^--exclude-dir$/)
+        || (incluidos.length > 0 && !incluidos.some((g) => comodinARegex(g).test('20260101-000000.sql') || comodinARegex(g).test('pendiente')));
+      if (!argumentos.some((a) => /^(-e|-f|--regexp|--file)/.test(a.texto))) raices = raices.slice(1);
+      if (!raices.length) raices = ['.'];
+    } else if (nombre === 'rg') {
+      // rg no entra en carpetas ocultas ni ignoradas por git (.magents/ lo está), salvo que se le pida.
+      recursivo = textos.some((t) => t === '--hidden' || t === '-.' || /^-[a-zA-Z]*u[a-zA-Z]*u/.test(t))
+        || raices.some((r) => dentroDe(this.resolver(r), path.join(this.raiz, '.magents')));
+      excluida = excluye(/^(-g|--glob|--iglob)$/);
+      if (!argumentos.some((a) => /^(-e|-f|--regexp|--file)/.test(a.texto))) raices = raices.slice(1);
+      if (!raices.length) raices = ['.'];
+    } else if (nombre === 'find') {
+      recursivo = textos.some((t) => /^-(exec|execdir|ok|okdir)$/.test(t));
+      excluida = textos.some((t) => /^(-prune|-not|!)$/.test(t)) && excluye(/^-(path|ipath|wholename|iwholename|name|iname)$/);
+      const partida = [];
+      for (const t of textos) { if (/^[-(!]/.test(t)) break; partida.push(t); }
+      raices = partida.length ? partida : ['.'];
+    } else if (nombre === 'tar') {
+      recursivo = /^[a-zA-Z]*c[a-zA-Z]*$/.test(textos[0] || '') || textos.some((t) => /^-[a-zA-Z]*c[a-zA-Z]*$/.test(t) || t === '--create');
+      excluida = excluye(/^--exclude$/);
+    } else if (nombre === 'zip') {
+      recursivo = corta('rR') || textos.includes('--recurse-paths');
+      excluida = excluye(/^(-x|--exclude)$/);
+    } else if (nombre === 'cp') {
+      recursivo = corta('rRa') || textos.some((t) => /^--(recursive|archive)$/.test(t));
+    } else if (nombre === 'rsync') {
+      recursivo = corta('ra') || textos.some((t) => /^--(recursive|archive)$/.test(t));
+      excluida = excluye(/^--exclude$/);
+    }
+    if (!recursivo || excluida) return;
+    for (const r of raices) {
+      const ruta = this.resolver(r);
+      if (ruta !== copias && dentroDe(copias, ruta)) {
+        bloquea(`${nombre} recorrería ${COPIAS_BD}/, que guarda copias de la BD del usuario: exclúyela (grep --exclude-dir=bd-usuario, find con -path '*/bd-usuario' -prune, tar o rsync --exclude=bd-usuario) o recorre una carpeta más concreta`);
       }
     }
   }
@@ -1230,7 +1489,12 @@ function revisarHerramienta(entrada, raiz, soloMagents) {
     if (patron.slice(fijo.length).includes('..')) bloquea('un patrón con .. después de un comodín no se puede verificar');
   } else {
     for (const [clave, valor] of Object.entries(datos)) {
-      if (typeof valor === 'string' && /path|file|saveTo/i.test(clave) && valor !== '') {
+      // saveTo (capturas del MCP de Firefox) escribe un archivo: se comprueba como escritura.
+      if (clave === 'saveTo' && typeof valor === 'string' && valor !== '') {
+        analizador.comprobarEscritura(valor);
+        continue;
+      }
+      if (typeof valor === 'string' && /path|file/i.test(clave) && valor !== '') {
         if (/^(http|https):/.test(valor)) continue;
         analizador.comprobarLectura(valor.replace(/^file:\/\//, ''));
       }

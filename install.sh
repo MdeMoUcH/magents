@@ -89,6 +89,7 @@ if [ "$cfw" = si ]; then
 fi
 # Solo sirve para desarrollar magents.
 rm -f "$destino/.claude/skills/magents-normas/limite-carpeta.test.cjs"
+rm -f "$destino/.claude/skills/php-preparacion/plantillas/scripts/bd.test.sh"
 
 # Ni magents ni lo que generan los agentes se versionan. El .htaccess protege .magents/ solo en Apache.
 gitignore="$destino/.gitignore"

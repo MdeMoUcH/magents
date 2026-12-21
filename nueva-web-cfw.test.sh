@@ -5,8 +5,17 @@ set -uo pipefail
 
 magents="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 script="$magents/nueva-web-cfw.sh"
-tmp="$(mktemp -d)"
+# Temporales en .magents/ del repositorio de magents (no se versiona), nunca fuera de él.
+# Solo desde su sitio: copiada a otra carpeta, $magents dejaría de ser el repositorio.
+if [ ! -f "$magents/install.sh" ] || [ ! -f "$magents/.claude/skills/magents-normas/limite-carpeta.cjs" ]; then
+  echo "ERROR: ejecuta esta batería desde la raíz del repositorio de magents." >&2
+  exit 1
+fi
+mkdir -p "$magents/.magents"
+tmp="$(mktemp -d "$magents/.magents/prueba-nueva-web-XXXXXX")"
 [ -n "${CONSERVAR:-}" ] || trap 'rm -rf "$tmp"' EXIT; echo "tmp: $tmp"
+# Las webs de prueba quedan dentro del repositorio de magents: que git no lo tome por suyo.
+export GIT_CEILING_DIRECTORIES="$tmp"
 
 # Sin depender de la configuración de git del equipo ni de Docker.
 export GIT_AUTHOR_NAME=prueba GIT_AUTHOR_EMAIL=prueba@example.invalid

@@ -12,7 +12,7 @@ Si tú o un subagente necesitáis salir de la raíz del proyecto, pide antes per
 
 El mismo archivo sirve para una carpeta del propio proyecto, fuera de `.magents/`, que `proyecto.md` mande limpiar o preparar a las pruebas: el hook solo deja escribir ahí a `desarrollador`. Si un agente informa de que el hook le impidió un borrado que `proyecto.md` le pide, no lo hagas tú por tu cuenta: enseña al usuario la línea exacta que añadir a `.magents/rutas-autorizadas.txt`, con la ruta absoluta de la carpeta, que en este caso puede dejar de forma permanente, y pregúntale con AskUserQuestion si la añade y se continúa el mismo agente, si lo borra él o si te autoriza a borrarlo a ti esta vez.
 
-Un archivo nuevo que solo sirva para probar no necesita nada de esto: se llama `magents-sonda-<algo>` o `magents_sonda_<algo>`, y `probador` lo crea y lo borra. Un cambio en un archivo real del proyecto para una prueba tampoco pasa por ese archivo: ver «Cambios temporales».
+Un archivo nuevo que solo sirva para probar no necesita nada de esto: se llama `magents-sonda-<algo>` o `magents_sonda_<algo>`, o va dentro de una carpeta `magents-sonda-<algo>/` (con el nombre y las subcarpetas que quiera), y `probador` lo crea y lo borra. Un cambio en un archivo real del proyecto para una prueba tampoco pasa por ese archivo: ver «Cambios temporales».
 
 ## Cambios temporales
 

@@ -442,6 +442,15 @@ caso('bloquea', 'Edit de la lista de rutas', decision({ tool_name: 'Edit', tool_
 caso('bloquea', 'Edit del propio hook', decision({ tool_name: 'Edit', tool_input: { file_path: `${raiz}/.claude/skills/magents-normas/limite-carpeta.cjs` } }));
 caso('permite', 'Firefox: captura dentro', decision({ tool_name: 'mcp__firefox-devtools__screenshot_page', tool_input: { saveTo: '.magents/tareas/1/capturas/a.png' } }));
 caso('bloquea', 'Firefox: captura fuera', decision({ tool_name: 'mcp__firefox-devtools__screenshot_page', tool_input: { saveTo: '/tmp/a.png' } }));
+// saveTo escribe: con solo-magents, solo en .magents/ o en una sonda (pendiente del 2026-11-17).
+caso('permite', 'solo-magents: captura en la evidencia', decision({ tool_name: 'mcp__firefox-devtools__screenshot_page', tool_input: { saveTo: '.magents/tareas/1/capturas/1/a.png' } }, 'solo-magents'));
+caso('bloquea', 'solo-magents: captura en el código', decision({ tool_name: 'mcp__firefox-devtools__screenshot_page', tool_input: { saveTo: 'cfw/a.png' } }, 'solo-magents'));
+caso('bloquea', 'solo-magents: captura de un elemento en el código', decision({ tool_name: 'mcp__firefox-devtools__screenshot_by_uid', tool_input: { uid: '1', saveTo: 'img/a.png' } }, 'solo-magents'));
+caso('bloquea', 'captura en .git', decision({ tool_name: 'mcp__firefox-devtools__screenshot_page', tool_input: { saveTo: '.git/a.png' } }));
+caso('bloquea', 'captura sobre la lista de rutas', decision({ tool_name: 'mcp__firefox-devtools__screenshot_page', tool_input: { saveTo: '.magents/rutas-autorizadas.txt' } }));
+caso('bloquea', 'captura en las copias de la BD del usuario', decision({ tool_name: 'mcp__firefox-devtools__screenshot_page', tool_input: { saveTo: '.magents/bd-usuario/a.png' } }));
+caso('bloquea', 'captura en el scratchpad', decision({ tool_name: 'mcp__firefox-devtools__screenshot_page', tool_input: { saveTo: '/tmp/claude-1000/x/scratchpad/a.png' } }));
+caso('permite', 'Firefox: subir archivo de dentro', decision({ tool_name: 'mcp__firefox-devtools__upload_file_by_uid', tool_input: { uid: '1', filePath: 'img/a.png' } }, 'solo-magents'));
 caso('bloquea', 'Firefox: subir archivo de fuera', decision({ tool_name: 'mcp__firefox-devtools__upload_file_by_uid', tool_input: { uid: '1', filePath: '/etc/passwd' } }));
 caso('bloquea', 'Firefox: abrir file://', decision({ tool_name: 'mcp__firefox-devtools__navigate_page', tool_input: { url: 'file:///etc/passwd' } }));
 caso('permite', 'Firefox: abrir local', decision({ tool_name: 'mcp__firefox-devtools__navigate_page', tool_input: { url: 'http://127.0.0.1:8215/' } }));
@@ -467,6 +476,16 @@ caso('bloquea', 'solo-magents: sed -i en el código', bash('sed -i s/a/b/ cfw/a.
 caso('bloquea', 'solo-magents: borrar código', bash('rm cfw/a.php', solo));
 caso('bloquea', 'solo-magents: temporal en la raíz', bash('curl -s -c cookies.txt http://127.0.0.1:8215/', solo));
 caso('bloquea', 'solo-magents: sondas con comodín', bash('rm cfw/magents-sonda-*', solo));
+// Dentro de una carpeta sonda vale todo (0010 y 0013 de adivinaunrefran: subcarpetas de una referencia servida).
+caso('permite', 'solo-magents: subcarpetas en una carpeta sonda', bash('mkdir -p magents-sonda-origen/styles magents-sonda-origen/images', solo));
+caso('permite', 'solo-magents: copiar a una subcarpeta de una sonda', bash('cp cfw/a.php magents-sonda-base/config/config-servidor.ini', solo));
+caso('permite', 'solo-magents: Write dentro de una carpeta sonda', decision({ tool_name: 'Write', tool_input: { file_path: `${raiz}/magents-sonda-origen/styles/style.css`, content: '' } }, solo));
+caso('permite', 'solo-magents: extraer en una carpeta sonda', bash('mkdir magents-sonda-base && git archive HEAD | tar -x -C magents-sonda-base', solo));
+caso('permite', 'solo-magents: borrar una carpeta sonda', bash('rm -r magents-sonda-base', solo));
+caso('permite', 'solo-magents: borrar el contenido de una carpeta sonda', bash('rm -r magents-sonda-base/*', solo));
+caso('bloquea', 'solo-magents: salir de una carpeta sonda con ..', bash('echo x > magents-sonda-base/../cfw/a.php', solo));
+caso('bloquea', 'solo-magents: carpeta normal con una sonda dentro', bash('rm -r cfw/specific', solo));
+caso('bloquea', 'solo-magents: sonda fuera del proyecto', bash('mkdir /tmp/magents-sonda-a', solo));
 caso('bloquea', 'solo-magents: script que escribe en el código', bash('bash <<EOF\necho x > cfw/a.php\nEOF', solo));
 caso('bloquea', 'solo-magents: Write en el código', decision({ tool_name: 'Write', tool_input: { file_path: `${raiz}/cfw/a.php`, content: '' } }, solo));
 caso('bloquea', 'solo-magents: Edit en el código', decision({ tool_name: 'Edit', tool_input: { file_path: `${raiz}/cfw/a.php` } }, solo));
@@ -551,6 +570,101 @@ caso('permite', 'reiniciar-bd.sh', bash('.magents/scripts/reiniciar-bd.sh', 'sol
 caso('permite', 'restaurar-bd.sh --estado', bash('.magents/scripts/restaurar-bd.sh --estado'));
 caso('permite', 'restaurar-bd.sh con copia y migración', bash('.magents/scripts/restaurar-bd.sh --copia 20260101-000000.sql .magents/tareas/1/tmp/01-a.sql'));
 caso('permite', 'leer otra carpeta de .magents', bash('ls .magents/tareas'));
+
+// Lo que propone «Rutas literales» de magents-normas en lugar de lo bloqueado en el piloto.
+caso('permite', 'solo-magents: bucle de curl a un solo archivo fijo', bash('for u in a b/c; do curl -s "http://127.0.0.1:8215/$u"; done > .magents/tareas/1/tmp/paginas.txt', solo));
+caso('bloquea', 'solo-magents: bucle de curl con -o calculado', bash('for u in a b; do curl -s -o .magents/tareas/1/tmp/$u.html "http://127.0.0.1:8215/$u"; done', solo));
+caso('bloquea', 'solo-magents: cookies en una variable', bash('J=.magents/tareas/1/tmp/c.txt; curl -s -b "$J" -c "$J" http://127.0.0.1:8215/', solo));
+
+// Valores de opciones que son patrones o asignaciones, no rutas (0021 y 0007 de adivinaunrefran).
+caso('permite', 'awk con -v y un patrón que empieza por /', bash("awk -v p=x '/^==/{f=index($0,p)>0;next} f' cfw/a.php"));
+caso('permite', 'awk con --assign separado', bash("awk --assign p=x '/^a/' cfw/a.php"));
+caso('permite', 'awk con -F /', bash("awk -F / '/x/{print $2}' cfw/a.php"));
+caso('bloquea', 'awk con -v sigue mirando el archivo', bash("awk -v p=x '{print}' /etc/passwd"));
+caso('bloquea', 'awk -f de fuera', bash('awk -f /etc/x.awk cfw/a.php'));
+caso('permite', 'sed -e con una dirección /…/', bash("sed -n -e '/^a/,/^b/p' cfw/a.php"));
+caso('permite', 'sed --expression= con una dirección', bash("sed --expression='/^x/d' cfw/a.php"));
+caso('bloquea', 'sed -e sigue mirando el archivo', bash("sed -e '/^x/d' /etc/passwd"));
+caso('bloquea', 'solo-magents: sed -i -e en el código', bash("sed -i -e '/^x/d' cfw/a.php", solo));
+caso('permite', 'grep -e con un patrón /usr', bash("grep -n -e '/usr' -e '^## ' cfw/a.php"));
+caso('permite', 'grep --regexp= con /', bash("grep --regexp=/etc cfw/a.php"));
+caso('bloquea', 'grep -e sigue mirando el archivo', bash('grep -e x /etc/passwd'));
+caso('bloquea', 'grep -f de fuera', bash('grep -f /etc/passwd cfw/a.php'));
+caso('permite', 'redirección a /dev/stdout', bash('echo hola > /dev/stdout'));
+caso('permite', 'solo-magents: redirección a /dev/stderr', bash('echo hola > /dev/stderr', solo));
+caso('permite', 'leer /dev/stdin', bash('cat /dev/stdin'));
+caso('bloquea', 'cp a un dispositivo', bash('cp cfw/a.php /dev/sda'));
+
+// sed puede escribir (w, W, s///w), leer (r, R) y ejecutar (e, s///e) desde su expresión (2026-12-21).
+caso('bloquea', 'sed w fuera', bash("sed -n 'w /tmp/x' cfw/a.php"));
+caso('bloquea', 'sed W fuera tras una dirección', bash("sed -n '/^a/W /tmp/x' cfw/a.php"));
+caso('bloquea', 'sed s///w fuera', bash("sed 's/a/b/w /tmp/x' cfw/a.php"));
+caso('bloquea', 'sed s///w fuera con -e y más flags', bash("sed -e 's/a/b/gpw /tmp/x' cfw/a.php"));
+caso('bloquea', 'sed w fuera en un bloque', bash("sed -n '/x/{p;w /tmp/x\n}' cfw/a.php"));
+caso('bloquea', 'sed r fuera', bash("sed '/x/r /etc/passwd' cfw/a.php"));
+caso('bloquea', 'sed R fuera', bash("sed 'R /etc/passwd' cfw/a.php"));
+caso('bloquea', 'sed e con una orden peligrosa', bash("sed '1e rm -rf /etc' cfw/a.php"));
+caso('bloquea', 'sed e sin orden ejecuta el texto', bash("sed 'e' cfw/a.php"));
+caso('bloquea', 'sed s///e ejecuta el texto', bash("sed 's/.*/date/e' cfw/a.php"));
+caso('bloquea', 'sed --expression= con w fuera', bash("sed --expression='w /tmp/x' cfw/a.php"));
+caso('bloquea', 'sed -ne con w fuera', bash("sed -ne 'w /tmp/x' cfw/a.php"));
+caso('bloquea', 'solo-magents: sed -i con w en el código', bash("sed -i 's/a/b/w cfw/b.php' .magents/tareas/1/tmp/a.txt", solo));
+caso('bloquea', 'sed w sobre las copias de la BD', bash("sed -n 'w .magents/bd-usuario/x.sql' cfw/a.php"));
+caso('permite', 'sed w en temporales', bash("sed -n '1~2w .magents/tareas/1/tmp/o.txt' cfw/a.php", solo));
+caso('permite', 'sed s///w a la salida estándar', bash("sed 's/x/y/w /dev/stdout' cfw/a.php", solo));
+caso('permite', 'sed e con una orden inofensiva', bash("sed '1e echo cabecera' cfw/a.php"));
+caso('permite', 'sed con rango de direcciones', bash("sed -n '/^a/,/^b/p' cfw/a.php"));
+caso('permite', 'sed con varias -e', bash("sed -e 's/foo/bar/g' -e '/^#/d' cfw/a.php"));
+caso('permite', 'sed con otro delimitador y q', bash("sed -E 's#/usr/local#/opt#g; 10q' cfw/a.php"));
+caso('permite', 'sed a con texto en otra línea', bash("sed '/x/a\\\nnueva línea con w /tmp/x' cfw/a.php"));
+caso('permite', 'sed y', bash("sed 'y/abc/xyz/' cfw/a.php"));
+caso('permite', 'sed con bloque y grupos', bash("sed -n '/x/{s/^\\(.*\\)=.*/\\1/;p}' cfw/a.php"));
+caso('permite', 'sed $=', bash("sed -n '$=' cfw/a.php"));
+caso('permite', 'sed con w en el texto de s', bash("sed 's/w \\/tmp/w x/' cfw/a.php"));
+caso('permite', 'sed -i en temporales', bash("sed -i 's/a/b/' .magents/tareas/1/tmp/a.txt", solo));
+
+// Recorrer una carpeta que contiene las copias de la BD las lee también, salvo que se excluyan (2026-12-21).
+caso('bloquea', 'grep -r desde la raíz', bash('grep -rn pass .'));
+caso('bloquea', 'grep -r sin carpeta', bash('grep -r pass'));
+caso('bloquea', 'grep -R sobre .magents', bash('grep -R pass .magents'));
+caso('bloquea', 'grep --recursive', bash('grep --recursive pass .'));
+caso('bloquea', 'grep -d recurse', bash('grep -d recurse pass .'));
+caso('bloquea', 'grep -r con --include que casa con .sql', bash("grep -r --include='*.sql' pass ."));
+caso('permite', 'grep -r con --exclude-dir=bd-usuario', bash('grep -rn --exclude-dir=bd-usuario pass .'));
+caso('permite', 'grep -r con --exclude-dir .magents', bash('grep -rn --exclude-dir .magents pass .'));
+caso('permite', 'grep -r con --exclude-dir con comodín', bash("grep -r --exclude-dir='bd-*' pass ."));
+caso('permite', 'grep -r con --include de PHP', bash('grep -rn --include=*.php --include=*.tpl pass .'));
+caso('permite', 'grep -r en carpetas concretas', bash('grep -rn pass cfw .magents/tareas'));
+caso('permite', 'grep sin -r en la raíz', bash('grep -n pass README.md'));
+caso('bloquea', 'rg --hidden --no-ignore desde la raíz', bash('rg --hidden --no-ignore pass .'));
+caso('bloquea', 'rg -uu', bash('rg -uu pass'));
+caso('bloquea', 'rg sobre .magents', bash('rg pass .magents'));
+caso('permite', 'rg desde la raíz (no entra en lo oculto)', bash('rg pass .'));
+caso('permite', 'rg --hidden excluyendo bd-usuario', bash("rg --hidden -g '!.magents/bd-usuario/**' pass ."));
+caso('bloquea', 'find -exec desde la raíz', bash("find . -name '*.sql' -exec cat {} +"));
+caso('permite', 'find -exec con -prune de bd-usuario', bash("find . -path '*/bd-usuario' -prune -o -name '*.sql' -exec cat {} +"));
+caso('permite', 'find sin -exec desde la raíz', bash("find . -name '*.php'"));
+caso('permite', 'find -exec en una carpeta concreta', bash("find cfw -name '*.php' -exec grep -l x {} +"));
+caso('bloquea', 'cat con comodín que alcanza las copias', bash('cat .magents/*/*.sql'));
+caso('bloquea', 'ls con comodín que alcanza las copias', bash('ls .magents/*'));
+caso('bloquea', 'rm con comodín que alcanza las copias', bash('rm .magents/*/*.sql'));
+caso('bloquea', 'solo-magents: rm con comodín que alcanza las copias', bash('rm .magents/*/2026*.sql', solo));
+caso('permite', 'cat con comodín que no las alcanza', bash('cat .magents/tareas/*/tmp/*'));
+caso('bloquea', 'tar de la raíz', bash('tar -czf .magents/tareas/1/tmp/a.tgz .'));
+caso('bloquea', 'tar de .magents en estilo antiguo', bash('tar cf .magents/tareas/1/tmp/a.tar .magents'));
+caso('bloquea', 'tar con la opción de crear detrás', bash('tar --exclude x -czf .magents/tareas/1/tmp/a.tgz .'));
+caso('permite', 'tar de la raíz con --exclude=', bash('tar --exclude=.magents/bd-usuario -czf .magents/tareas/1/tmp/a.tgz .'));
+caso('permite', 'tar de la raíz con --exclude separado', bash('tar --exclude .magents/bd-usuario -czf .magents/tareas/1/tmp/a.tgz .'));
+caso('permite', 'tar para listar', bash('tar -tf .magents/tareas/1/tmp/a.tar'));
+caso('bloquea', 'zip -r de la raíz', bash('zip -r .magents/tareas/1/tmp/a.zip .'));
+caso('permite', 'zip -r de la raíz con -x', bash("zip -r .magents/tareas/1/tmp/a.zip . -x '.magents/bd-usuario/*'"));
+caso('bloquea', 'cp -r de .magents', bash('cp -r .magents .magents/tareas/1/tmp/copia'));
+caso('bloquea', 'cp -a de la raíz', bash('cp -a . .magents/tareas/1/tmp/copia'));
+caso('permite', 'cp -r de una carpeta concreta', bash('cp -r cfw .magents/tareas/1/tmp/copia'));
+caso('bloquea', 'rsync -a de la raíz', bash('rsync -a . .magents/tareas/1/tmp/copia/'));
+caso('permite', 'rsync -a de la raíz con --exclude=', bash('rsync -a --exclude=.magents/bd-usuario . .magents/tareas/1/tmp/copia/'));
+caso('permite', 'rsync -a de la raíz con --exclude separado', bash('rsync -a --exclude .magents/bd-usuario . .magents/tareas/1/tmp/copia/'));
+caso('permite', 'du de .magents (solo tamaños)', bash('du -sh .magents'));
 
 // Si el hook no puede decidir, bloquea.
 const roto = spawnSync('node', [hook], { input: '{no es json', env: { ...process.env, CLAUDE_PROJECT_DIR: raiz }, encoding: 'utf8' });
