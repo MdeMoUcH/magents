@@ -101,6 +101,14 @@ Después, `/preparar`, una primera `/tarea` que pida el inventario y el plan de 
 
 `/preparar` se ejecuta tras instalar, y `/tarea` lo lanza por su cuenta si falta. Vuelve a ejecutarlo tras reinstalar o si `comprobar-entorno.sh` avisa de algo. `/tarea continuar` retoma una tarea interrumpida; las pruebas en Firefox reutilizan lo ya aprobado si no ha cambiado el código.
 
+### Experiencias 3D
+
+La skill `threejs` se instala siempre y la activa el triaje cuando la tarea pide algo en 3D o toca código que usa three.js: lo dice en «Skills de dominio» de su informe, y `/tarea` se la pasa al desarrollo, a las dos revisiones y a las pruebas, que leen cada una su apartado. Cubre visores de modelos, escenas decorativas, configuradores, escenas con scroll y minijuegos.
+
+- **three.js va en una copia local**, `js/vendor/three/<versión>/`, con un import map y una sola versión por proyecto. Los agentes no tienen red: si falta, el triaje te deja la orden para descargarla.
+- **Modelos y texturas** en `img/3d/`, que pones tú o se generan por código, con el origen y la licencia de los de terceros en `img/3d/LICENCIAS.md`.
+- **Cada escena es un módulo** con `crear()` y `destruir()`, con contenido alternativo sin WebGL. Las pruebas comprueban presupuestos de peso, triángulos y dibujados que fija el triaje, las fugas de memoria y el caso sin WebGL desde una página sonda, sin añadir código de pruebas a la web. El rendimiento en un móvil real no se prueba: queda como riesgo.
+
 ### Encargos desatendidos
 
 `/encargo <petición>` lleva un trabajo de principio a fin sin ti delante. El agente `planificador` lo trocea en tareas ordenadas, como mucho 12, cada una probable por sí sola, y el orquestador hace cada una con el flujo completo de `/tarea`, sin parar a preguntar. Solo habla contigo al empezar (si quieres revisar el plan antes o que arranque sin parar, y qué hacer con una copia de la BD pendiente), en el inventario de una migración a CFW, que para siempre para que contestes sus dudas, y al terminar. Se lanza en una sesión normal de Claude Code en modo auto; con `claude -p` no puede preguntar y arranca sin parada.

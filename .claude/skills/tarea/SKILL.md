@@ -39,7 +39,7 @@ triaje → entorno → desarrollador → revisor-codigo → revisor-seguridad �
 
 ## Cómo lanzar cada fase
 
-No indiques `model` al lanzarlos: cada uno usa el de su definición. Los subagentes no ven esta conversación. Pasa siempre en el prompt: el texto íntegro de la tarea, el id, la ruta `.magents/tareas/<id>/`, el commit base y lo específico de la fase. Guarda la respuesta final de cada uno, íntegra y sin resumir, en el archivo indicado dentro de `informes/`, donde también va `estado.md`.
+No indiques `model` al lanzarlos: cada uno usa el de su definición. Los subagentes no ven esta conversación. Pasa siempre en el prompt: el texto íntegro de la tarea, el id, la ruta `.magents/tareas/<id>/`, el commit base y lo específico de la fase. Si «Skills de dominio» de `triaje.md` nombra alguna, pásales también a `desarrollador`, `revisor-codigo`, `revisor-seguridad` y `probador`, también en la comprobación de entorno, su ruta (`.claude/skills/<nombre>/SKILL.md`), indicando que lean su apartado. Guarda la respuesta final de cada uno, íntegra y sin resumir, en el archivo indicado dentro de `informes/`, donde también va `estado.md`.
 
 | Fase | Subagente | Guardar en | Le pasas además |
 |---|---|---|---|

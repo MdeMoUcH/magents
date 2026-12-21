@@ -66,7 +66,7 @@ if [ -n "$a_medias" ]; then
 fi
 
 agentes=(preparador planificador triaje desarrollador revisor-codigo revisor-seguridad probador documentador)
-skills=(preparar tarea encargo calibrar magents-normas php-preparacion php-planificacion php-triaje php-desarrollo php-revision-codigo php-revision-seguridad php-pruebas-firefox php-documentacion)
+skills=(preparar tarea encargo calibrar magents-normas php-preparacion php-planificacion php-triaje php-desarrollo php-revision-codigo php-revision-seguridad php-pruebas-firefox php-documentacion threejs)
 
 mkdir -p "$destino/.claude/agents" "$destino/.claude/skills"
 # Nombres antiguos de versiones anteriores de magents: si se quedaran, habría dos agentes de triaje.

@@ -29,6 +29,7 @@ No haces el plan de cada tarea: eso es del triaje de cada una, que lee el códig
 - Nada que se haga fuera del entorno local: ni desplegar, ni producción, ni publicar, ni red. Una tarea sí puede preparar lo que el usuario ejecutará después, como los `.sql` de `despliegue/`. Lo que necesite descargar algo (una dependencia, una imagen de Docker) se atascará: dilo en la tarea y en «Dudas».
 - Nada en `.claude/`: los agentes no pueden cambiarlo. Si la petición lo pide, va en «Pendiente del usuario» con el texto exacto que propones.
 - Nada que borre datos o archivos del usuario sin que la petición lo diga: en un encargo nadie aprueba los borrados.
+- Si una tarea es de 3D con three.js, dilo en su enunciado. Si necesita la copia local de three.js, un complemento o recursos de `img/3d/` que no existen (skill `threejs`, «Copia local» y «Recursos»), ponlo en su «Riesgo» y en «Dudas»: los descarga o pone el usuario, y sin ellos la tarea se atasca. Si se puede generar por código, propónlo como opción conservadora.
 
 ## Migraciones a CFW
 
