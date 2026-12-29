@@ -58,6 +58,7 @@ FIN
 cat > "$tmp/bin/docker" <<'FIN'
 #!/bin/bash
 echo "docker $*" >> "$FALSO_DIR/log"
+if [ "$1" = inspect ]; then cat "$FALSO_DIR/situacion" 2>/dev/null || echo "running healthy"; exit 0; fi
 if [ "$1" = info ]; then echo "${FALSO_INFO-Ubuntu 24.04 [name=apparmor]}"; exit 0; fi
 [ "$1" = compose ] && [ "$2" = -f ] || exit 99
 archivo="$3"
@@ -151,6 +152,8 @@ comprobar "sin compose.yml, error" '[ $codigo -eq 1 ] && [[ "$salida" == *"no ti
 proyecto
 ejecutar
 comprobar "estado sin versiones" '[ $codigo -eq 0 ] && [[ "$salida" == *"aún no se ha publicado"* ]]'
+ejecutar resumen
+comprobar "resumen sin versiones" '[ $codigo -eq 0 ] && [ "$salida" = "Estable: sin publicar" ]'
 ejecutar volver
 comprobar "volver sin versiones" '[ $codigo -eq 1 ]'
 ejecutar publicar 7
@@ -211,8 +214,43 @@ for i in 4 5 6 7 8 9; do ejecutar publicar "000$i"; done
 comprobar "conserva cinco y limpia lo cortado" '[ "$(cuantas)" = 5 ] && [[ "$(en_uso)" == *-0009 ]] && [ ! -e "$e/sitio/versiones/.cortada" ]'
 ejecutar estado
 comprobar "estado" '[ $codigo -eq 0 ] && [[ "$salida" == *"https://192.168.50.7:8767"* ]] && [[ "$salida" == *"-0009 (en uso)"* ]]'
+ejecutar resumen
+comprobar "resumen en una línea" '[ $codigo -eq 0 ] && [ "$(wc -l <<<"$salida")" = 1 ] && [[ "$salida" == "Estable: en marcha (http://192.168.50.7:8766 · https://192.168.50.7:8767) · versión 0009 del 2026-01-01 "* ]]'
+echo "running unhealthy" > "$tmp/situacion"; ejecutar resumen
+comprobar "resumen: no responde" '[[ "$salida" == "Estable: no responde (http"* ]]'
+echo "restarting unhealthy" > "$tmp/situacion"; ejecutar resumen
+comprobar "resumen: no arranca" '[[ "$salida" == *"no arranca"* ]]'
+echo "exited unhealthy" > "$tmp/situacion"; ejecutar resumen; rm "$tmp/situacion"
+comprobar "resumen: contenedor parado" '[[ "$salida" == "Estable: parada · versión 0009"* ]]'
+menu="$(cp "$scripts/menu.sh" "$p/.magents/scripts/"; echo 0 | TERM=xterm script -qec "$p/.magents/scripts/menu.sh" /dev/null 2>&1)"
+comprobar "el menú enseña la estable" '[[ "$menu" == *"Entorno"* ]] && [[ "$menu" == *"Estable: en marcha (http://192.168.50.7:8766"* ]]'
+# En el menú de este proyecto, estable.sh es la opción 1. Las pausas evitan que descartar_teclas se coma la entrada.
+rm -f "$tmp/log"; chmod -x "$p/.magents/scripts/bd-comun.sh"
+pulsar() { menu="$( (for t in "$@"; do sleep 0.6; printf '%b' "$t"; done; sleep 0.6) | TERM=xterm script -qec "$p/.magents/scripts/menu.sh" /dev/null 2>&1)"; }
+antes="$(en_uso)"
+# Las que no cambian nada, a la vez.
+(pulsar 1 0 0; echo "$menu" > "$tmp/m1") &
+(pulsar 1 1 x 0; echo "$menu" > "$tmp/m2") &
+(pulsar 1 9 0 0; echo "$menu" > "$tmp/m3") &
+(pulsar 1 3 'no\n' x 0; echo "$menu" > "$tmp/m4") &
+(pulsar 1 4 'no\n' x 0; echo "$menu" > "$tmp/m5") &
+wait
+comprobar "submenú: atrás no hace nada" 'grep -q "0) Atrás" "$tmp/m1" && ! grep -q "ha terminado" "$tmp/m1"'
+comprobar "submenú: estado" 'grep -q "(en uso)" "$tmp/m2" && grep -q "estable.sh ha terminado bien" "$tmp/m2"'
+comprobar "submenú: opción no válida" 'grep -q "Opción no válida" "$tmp/m3"'
+comprobar "submenú: parar sin confirmar no para" 'grep -q Cancelado "$tmp/m4" && ! grep -q "compose.yml down" "$tmp/log"'
+comprobar "submenú: volver sin confirmar no cambia" 'grep -q Cancelado "$tmp/m5" && [ "$(en_uso)" = "$antes" ]'
+pulsar 1 4 'si\n' x 0
+comprobar "submenú: volver" '[ "$(en_uso)" != "$antes" ] && [[ "$menu" == *"estable.sh ha terminado bien"* ]]'
+pulsar 1 2 x 0
+comprobar "submenú: iniciar" 'grep -q "compose.yml up -d --build" "$tmp/log" && [[ "$menu" == *"estable.sh ha terminado bien"* ]]'
+pulsar 1 3 'si\n' x 0
+comprobar "submenú: parar" 'grep -q "compose.yml down" "$tmp/log"'
+ejecutar publicar 0009
 ejecutar parar
 comprobar "parar" '[ $codigo -eq 0 ] && tail -1 "$tmp/log" | grep -q "compose.yml down$"'
+ejecutar resumen
+comprobar "resumen: parada" '[[ "$salida" == "Estable: parada · "* ]] && [[ "$salida" != *http* ]]'
 echo ../fuera > "$e/escribibles.txt"; ejecutar publicar 0010
 comprobar "ruta escribible que sale del proyecto" '[ $codigo -eq 1 ] && [ ! -e "$e/fuera" ] && [[ "$(en_uso)" == *-0009 ]]'
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Versión estable para la red de casa: publicar, volver, estado, iniciar o parar. Sin argumentos, estado.
 # Uso: estable.sh publicar <NNNN> [<migración.sql> ...]   (0000: primera publicación, sin tarea)
-#      estable.sh volver [--con-bd] | estado | iniciar | parar
+#      estable.sh volver [--con-bd] | estado | resumen | iniciar | parar   (resumen: una línea, para menu.sh)
 # Con BD, publicar aplica los .sql indicados o, si no se indica ninguno, los de despliegue/ de la tarea.
 # Todo lo propio del proyecto está en .magents/estable/, que ni install.sh ni /preparar borran:
 #   config/            archivos que sustituyen a los del proyecto, con sus mismas rutas
@@ -428,16 +428,52 @@ estado() {
   fi
 }
 
+# Una línea para menu.sh. Usa el healthcheck en vez de responde(), que podría tardar segundos en cada repintado.
+resumen() {
+  local v ids situacion="" web=1
+  magents_etiqueta "Estable"
+  v="$(actual)"
+  if ! command -v docker >/dev/null 2>&1; then
+    magents_pintar 33 "desconocido, sin docker"
+    web=0
+  elif ! ids="$(compose ps -aq web 2>/dev/null)"; then
+    magents_pintar 33 "desconocido, Docker no responde"
+    web=0
+  elif [ -z "$v" ]; then
+    magents_pintar 33 "sin publicar"
+    web=0
+  else
+    [ -z "$ids" ] || situacion="$(docker inspect -f '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{end}}' "${ids%%$'\n'*}" 2>/dev/null || true)"
+    case "$situacion" in
+      "running unhealthy") magents_pintar 31 "no responde" ;;
+      "running starting") magents_pintar 33 "arrancando" ;;
+      running*) magents_pintar 32 "en marcha" ;;
+      restarting*) magents_pintar 31 "no arranca, se reinicia sin parar" ;;
+      *) magents_pintar 33 "parada"; web=0 ;;
+    esac
+  fi
+  if [ "$web" = 1 ]; then
+    printf ' '
+    magents_pintar 36 "($(direccion)${puerto_https:+ · $(direccion https)})"
+  fi
+  # El nombre es AAAAMMDD-HHMMSS-NNNN.
+  if [[ "$v" =~ ^([0-9]{4})([0-9]{2})([0-9]{2})-([0-9]{2})([0-9]{2})[0-9]{2}-([0-9]{4})$ ]]; then
+    printf ' · '
+    magents_pintar "$magents_gris" "versión ${BASH_REMATCH[6]} del ${BASH_REMATCH[1]}-${BASH_REMATCH[2]}-${BASH_REMATCH[3]} ${BASH_REMATCH[4]}:${BASH_REMATCH[5]}"
+  fi
+  echo
+}
+
 orden="${1:-estado}"
 [ "$#" -eq 0 ] || shift
 # Un --help de más no debe parar ni reiniciar nada.
-if [[ "$orden" =~ ^(estado|iniciar|parar)$ ]] && [ "$#" -gt 0 ]; then
+if [[ "$orden" =~ ^(estado|resumen|iniciar|parar)$ ]] && [ "$#" -gt 0 ]; then
   magents_error "ERROR: «estable.sh $orden» no lleva argumentos. No se ha hecho nada."
   exit 1
 fi
 
 # Un solo cambio a la vez. Consultar no espera.
-if [ "$orden" != estado ]; then
+if [ "$orden" != estado ] && [ "$orden" != resumen ]; then
   exec 9>"$estable/.bloqueo"
   flock 9
 fi
@@ -446,6 +482,7 @@ case "$orden" in
   publicar) publicar "$@" ;;
   volver) volver "$@" ;;
   estado) estado ;;
+  resumen) resumen ;;
   iniciar)
     comprobar_docker
     preparar_carpetas
@@ -457,7 +494,7 @@ case "$orden" in
     magents_ok "Versión estable parada. Sus versiones y su BD se conservan."
     ;;
   *)
-    magents_error "ERROR: uso: estable.sh publicar <NNNN> | volver [--con-bd] | estado | iniciar | parar"
+    magents_error "ERROR: uso: estable.sh publicar <NNNN> | volver [--con-bd] | estado | resumen | iniciar | parar"
     exit 1
     ;;
 esac

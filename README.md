@@ -131,7 +131,7 @@ Mantiene los límites de siempre: nada en producción ni en `.claude/`, sin red,
 `/preparar` detecta el stack y te enseña una propuesta. Con tu confirmación crea `.magents/proyecto.md` y, si el proyecto no tiene ya su propio entorno, `.magents/entorno/` y `.magents/scripts/`:
 
 ```bash
-.magents/scripts/menu.sh      # Lista los scripts, muestra el estado y permite lanzarlos
+.magents/scripts/menu.sh      # Lista los scripts, muestra el estado del entorno y de la versión estable, y permite lanzarlos
 .magents/scripts/iniciar.sh   # Inicia o reinicia, espera a que responda y muestra la URL
 .magents/scripts/parar.sh     # Para el entorno
 .magents/scripts/reiniciar-bd.sh   # Si hay BD: guarda una copia, borra sus datos y la recarga desde bd-inicial/
@@ -176,6 +176,8 @@ Opcional. Es una copia de la web, con su propio contenedor, que abres desde cual
 .magents/scripts/estable.sh parar
 .magents/scripts/estable.sh publicar <NNNN>    # Lo ejecuta /tarea; 0000 es la primera, sin tarea
 ```
+
+Desde `menu.sh`, `estable.sh` abre un submenú para ver el estado, iniciar, parar y volver a la versión anterior; las dos últimas piden confirmación. `volver --con-bd` y `publicar` solo se lanzan a mano.
 
 - **Acceso**: solo desde la red de casa que confirmes, en `Require ip` de `.magents/estable/estable.conf`; lo demás recibe un 403, aunque un `.htaccess` de la web abra el acceso. En este equipo se abre también por su IP de casa, no por `127.0.0.1`. No abras sus puertos en el router. No funciona con Docker rootless ni Docker Desktop, que ocultan la IP de quien se conecta.
 - **HTTPS**: `estable.sh` crea un certificado propio en `.magents/estable/tls/`, que cada aparato acepta la primera vez. Hace falta para cámara, sensores o realidad virtual. Dura 825 días; para renovarlo, borra esa carpeta y ejecuta `iniciar`.
