@@ -7,8 +7,8 @@ source "$(dirname "${BASH_SOURCE[0]}")/bd-comun.sh"
 magents_cabecera
 
 etiqueta="${1:-}"
-if [[ ! "$etiqueta" =~ ^[A-Za-z0-9._-]*$ ]]; then
-  magents_error "ERROR: la etiqueta solo admite letras, números, puntos y guiones."
+if [[ ! "$etiqueta" =~ ^([A-Za-z0-9._][A-Za-z0-9._-]*)?$ ]]; then
+  magents_error "ERROR: la etiqueta solo admite letras, números, puntos y guiones, y no empieza por guion."
   exit 1
 fi
 if ! bd_hay_servicio; then

@@ -159,11 +159,18 @@ Si se omite alguna verificación por tarea menor, indícaselo a `revisor-codigo`
 - Sugerencias y endurecimientos: son notas; enuméralas en una línea cada una, sin recomendar aplicarlas.
 - Preexistentes: no se preguntan, salvo que el informe deje una decisión; van a `.magents/deuda.md`.
 
-Si no hay nada en ningún grupo, sigue sin preguntar. Si lo hay, pregúntale con AskUserQuestion qué aplica. Si acepta algo, anótalo en el historial y lanza `desarrollador` en una iteración nueva por decisión del usuario, no por rechazo, solo con esos cambios; después sigue «Iteraciones por decisión del usuario». Anota también lo «del cambio» que aplace, para que `documentador` lo pase a la deuda.
+Si no hay nada en ningún grupo, sigue sin preguntar. Si lo hay, pregúntale con AskUserQuestion qué aplica. Si acepta algo, anótalo en el historial y lanza `desarrollador` en una iteración nueva por decisión del usuario, no por rechazo, solo con esos cambios y los «Textos» pendientes; después sigue «Iteraciones por decisión del usuario». Anota también lo «del cambio» que aplace, para que `documentador` lo pase a la deuda.
 
 ### 6. Pruebas
 
 Crea la carpeta de evidencia antes de lanzar `probador`. Si hay cambios temporales aceptados, aplícalos justo antes de cada `probador`, también el de la comprobación de entorno, y deshazlos en cuanto termine, sea cual sea su veredicto («Cambios temporales» de `casos.md`): así no entran en el código de ninguna iteración ni en las revisiones. Si ya tiene contenido de una ejecución anterior, usa una nueva con sufijo (`capturas/<n>-2/`). Tras un `RECHAZADO` hay iteración nueva y se prueba todo. Para un corte, un `BLOQUEADO` o un criterio `PARCIAL`, sigue «Pruebas interrumpidas o parciales» de `casos.md`.
+
+### Correcciones de textos
+
+Los «Textos» de los informes son imprecisiones de la documentación que no bloquean, con el texto exacto que las sustituye. No se preguntan y no abren una iteración con sus revisiones:
+
+- Si por otro motivo se abre una iteración, entran en ella: díselo a `desarrollador`.
+- Los que queden al aprobarse las pruebas, o al omitirse, se aplican una sola vez, antes de `documentador`: lanza `desarrollador` solo con ellos, en una iteración con `Causa: documentación`, que no cuenta para el límite, y ejecuta `guardar-iteracion.sh`. Lee tú el delta (sin él, compara esos archivos con `git diff`). Si solo cambia esos textos, en archivos de documentación que la web no sirve ni ejecuta, anota en el historial «Revisiones y pruebas: no se repiten, solo textos» y sigue. Si cambia algo más, o el texto trata de permisos, credenciales, configuración o comandos, sigue «Iteraciones por decisión del usuario».
 
 ### 7. Documentación
 
@@ -200,7 +207,7 @@ Si el flujo se completó, borra `.magents/tareas/<id>/iteraciones/` y cierra con
 - **Comandos declarados**: lee el apartado «Comandos que declarar» de cada informe. Si algo tuvo efecto fuera de lo previsto o deja algo pendiente, como un contenedor colgado, un archivo fuera de `tmp/` o datos cambiados, díselo al usuario en la línea de esa fase y anótalo en el historial. Lo que no tuvo efecto basta con que quede en el informe.
 - **Decisiones del usuario**: si un informe deja un riesgo o una decisión para el usuario, pregúntale con AskUserQuestion antes de seguir, aunque el veredicto permita avanzar. No las tomes tú. Puedes prohibir de inmediato una acción peligrosa, pero no sustituir una prueba ni excluir nada de un criterio: lo que esa prohibición impida probar queda `PARCIAL` hasta que el usuario lo acepte. Anota su respuesta en el historial y, al pasarla a un subagente, indica que la ha aceptado el usuario.
 - **Borrado rechazado**: si Claude Code o el hook rechazan un borrado, pregúntale al usuario: no lo reintentes ni dejes que un subagente lo reintente.
-- **Límite**: como máximo **5 iteraciones** de desarrollo. Las abiertas por decisión del usuario, sin rechazo previo, no cuentan: se numeran igual, pero anótalas así en el historial. Si se rechaza la 5.ª que cuenta, para y presenta al usuario el historial y el problema pendiente.
+- **Límite**: como máximo **5 iteraciones** de desarrollo. Las abiertas por decisión del usuario, sin rechazo previo, y las de «Correcciones de textos» no cuentan: se numeran igual, pero anótalas así en el historial. Si se rechaza la 5.ª que cuenta, para y presenta al usuario el historial y el problema pendiente.
 - **Ciclo sin avance**: si el mismo problema vuelve a aparecer en dos rechazos seguidos, para antes del límite y pregunta.
 
 ## Casos poco frecuentes

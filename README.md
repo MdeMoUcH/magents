@@ -40,7 +40,7 @@ Al terminar, los cambios quedan **sin confirmar** en el proyecto, con un resumen
 
 ## Documentación del proyecto
 
-Los archivos que explican la web, como el `README.md` o una guía de instalación, se listan en «Documentación del proyecto» de `.magents/proyecto.md`. El triaje incluye en el plan lo que cambia en ellos, la revisión de código rechaza si falta o si un documento contradice al código, y `documentador`, que no los toca, te enseña al final lo que haya quedado pendiente para que decidas si se aplica en otra iteración o queda como deuda.
+Los archivos que explican la web, como el `README.md` o una guía de instalación, se listan en «Documentación del proyecto» de `.magents/proyecto.md`. El triaje incluye en el plan lo que cambia en ellos, la revisión de código rechaza si falta o si un documento llevaría a alguien a un error (las cifras y matices inexactos se corrigen sin rechazo ni nuevas revisiones), y `documentador`, que no los toca, te enseña al final lo que haya quedado pendiente para que decidas si se aplica en otra iteración o queda como deuda.
 
 ## Estilo del código
 
@@ -140,7 +140,7 @@ Mantiene los límites de siempre: nada en producción ni en `.claude/`, sin red,
 .magents/scripts/comprobar-entorno.sh   # Busca fallos de estructura y muestra el estado, sin arrancar ni cambiar nada
 ```
 
-`guardar-iteracion.sh` y `probar-migracion.sh` son de uso interno de `/tarea`, `copia-base.sh`, de `/encargo`, y `ocultar-siembra.sh`, de `/calibrar`; no aparecen en el menú. Las pruebas de `guardar-bd.sh`, `reiniciar-bd.sh`, `restaurar-bd.sh` y `probar-migracion.sh`, con `docker` y el cliente de la BD simulados: `.claude/skills/php-preparacion/plantillas/scripts/bd.test.sh`; las de `copia-base.sh`, sobre repositorios de prueba: `copia-base.test.sh`, en la misma carpeta.
+`guardar-iteracion.sh` y `probar-migracion.sh` son de uso interno de `/tarea`, `copia-base.sh`, de `/encargo`, y `ocultar-siembra.sh`, de `/calibrar`; no aparecen en el menú. Las pruebas de `guardar-bd.sh`, `reiniciar-bd.sh`, `restaurar-bd.sh` y `probar-migracion.sh`, con `docker` y el cliente de la BD simulados: `.claude/skills/php-preparacion/plantillas/scripts/bd.test.sh`; las de `copia-base.sh`, sobre repositorios de prueba: `copia-base.test.sh`, en la misma carpeta; y las de `copiar-revision.sh` y los argumentos de los scripts, `scripts.test.sh`.
 
 Lo que puede perder algo pide confirmación, tanto desde `menu.sh` como lanzado a mano: `reiniciar-bd.sh`, `restaurar-bd.sh` y `copiar-revision.sh` siempre, e `iniciar.sh` y `parar.sh` si el entorno está en marcha, porque se pierden los logs y temporales de los contenedores. Sin terminal o dentro de Claude Code no pregunta, para que los agentes no se queden esperando; esto incluye los comandos `!` de Claude Code. Para no preguntar en un uso propio, define `MAGENTS_CONFIRMADO=1`. Un script añade esa confirmación con una línea `# menu: confirmar: <motivo>` o `# menu: confirmar-si-en-marcha: <motivo>` y cargando `confirmar.sh`, y su descripción sale de la línea 2. En una terminal, los scripts e `install.sh` muestran una cabecera, que se omite para agentes y tuberías. El color sigue la misma regla: morado para el logo, verde para lo correcto, rojo para los errores y amarillo para lo que requiere atención. `NO_COLOR=1` lo desactiva.
 
@@ -194,7 +194,7 @@ Sus pruebas, con Docker simulado: `.claude/skills/php-preparacion/plantillas/scr
 
 Copia el contenido de `.magents/` a `.magents/revision/<proyecto>/` de este repositorio, que git ignora, junto con `git log` y `git status`. Sirve para revisar desde aquí cómo han trabajado los agentes sin dar acceso a otras carpetas. Deja fuera la versión estable (`estable/`, con su clave privada), `entorno/config`, `entorno/bd-inicial`, las copias de entornos anteriores, los temporales, las copias del código de cada iteración y los enlaces simbólicos. No incluye el código, salvo los cambios que muestran los diffs y los `delta-*.diff` de los informes. Las capturas sí se copian, así que borra de la copia las que muestren datos reales. Cada ejecución deja la copia igual que el origen, así que también recupera lo borrado de ella. Lo ejecutas tú, nunca los agentes. Se instala siempre y necesita `rsync`.
 
-Por defecto añade `diffs/<id>.diff` por tarea: de su commit base a la base de la tarea siguiente, o al estado actual si es la última, incluidos sus archivos nuevos aún sin seguimiento. Excluye `.env`, `.env.*`, `*.pem` y `*.key`, pero puede contener contraseñas en otros archivos versionados, como un `config.ini`, así que revísalos antes de avisar. Con `--sin-diff` no los genera y borra los de una copia anterior.
+Por defecto añade `diffs/<id>.diff` por tarea: de su commit base a la base de la tarea siguiente, o al estado actual si es la última, incluidos sus archivos nuevos aún sin seguimiento. En las tareas de un encargo, que no tienen commits entre ellas, es su `informes/cambios.diff`. Excluye `.env`, `.env.*`, `*.pem` y `*.key`, pero puede contener contraseñas en otros archivos versionados, como un `config.ini`, así que revísalos antes de avisar. Con `--sin-diff` no los genera y borra los de una copia anterior.
 
 ## Dónde queda cada cosa
 

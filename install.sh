@@ -95,6 +95,7 @@ rm -f "$destino/.claude/skills/magents-normas/limite-carpeta.test.cjs"
 rm -f "$destino/.claude/skills/php-preparacion/plantillas/scripts/bd.test.sh"
 rm -f "$destino/.claude/skills/php-preparacion/plantillas/scripts/copia-base.test.sh"
 rm -f "$destino/.claude/skills/php-preparacion/plantillas/scripts/estable.test.sh"
+rm -f "$destino/.claude/skills/php-preparacion/plantillas/scripts/scripts.test.sh"
 
 # Ni magents ni lo que generan los agentes se versionan. El .htaccess protege .magents/ solo en Apache.
 gitignore="$destino/.gitignore"

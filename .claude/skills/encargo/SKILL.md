@@ -114,7 +114,7 @@ Escribe `.magents/autopilot/resumen.md` y enséñaselo en la conversación:
 
 1. **Estado general**: tareas hechas, atascadas (con el motivo) y saltadas, y por qué terminó el encargo. Con `.magents/scripts/estable.sh`, también la versión estable que ha quedado y su dirección (`estable.sh estado`).
 2. **Por tarea**, en el orden del plan: qué hizo en dos líneas, de su `informes/cierre.md`; enlaces a su ficha (`README.md` de la tarea) y a su `informes/cambios.diff` (o `atascada.diff`); y 2 o 3 capturas de su última ejecución de `probador` que su informe cite para los criterios, mejor escritorio y móvil si hay cambios visuales. Si se omitieron las pruebas, dilo.
-3. **Lo que se decidió en tu lugar**: `decisiones.md`, agrupado por tipo, empezando por las dudas, los riesgos y lo que no se aplicó.
+3. **Lo que se decidió en tu lugar**: `decisiones.md`, agrupado por tipo, empezando por los criterios cambiados (qué pedían, qué piden ahora y si es una rebaja), las dudas, los riesgos y lo que no se aplicó.
 4. **Deuda nueva**: los ids de `.magents/deuda.md` que abrieron las tareas del encargo.
 5. **Pendiente de ti**:
    - los cambios en `.claude/` que pidió algún triaje, con su texto;

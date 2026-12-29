@@ -102,9 +102,11 @@ Ejecuta antes `.magents/scripts/comprobar-entorno.sh`. Si no pasa, no pares el s
 | Interactuar | `click_by_uid`, `fill_by_uid`, `fill_form_by_uid`, `press_key`, `upload_file_by_uid`, `accept_dialog` |
 | Errores | `list_console_messages`, `list_network_requests`, `get_network_request` |
 | Evidencia | `screenshot_page`, `set_viewport_size` |
-| Comprobar estado | `evaluate_script` (solo para leer; no para simular lo que debe hacer el usuario) |
+| Comprobar estado | `evaluate_script` (solo para leer, salvo los dos métodos de abajo; no para simular lo que debe hacer el usuario) |
 
 **Diálogos de JavaScript:** el controlador de Firefox puede descartarlos solo y hacer fallar `accept_dialog` y `dismiss_dialog`. En ese caso, y solo para esto, sustituye `window.confirm`, `window.alert` o `window.prompt` con `evaluate_script`, por una función que anote el mensaje y devuelva lo que el criterio necesite, mantén el clic real e indica en «Sin probar» que no se pulsó el diálogo. Es un método aceptado: no deja el criterio en `PARCIAL` ni hace falta preguntar.
+
+**Enlaces que salen del navegador:** `mailto:`, `tel:`, `sms:`, los protocolos propios de otras aplicaciones y `navigator.share` pueden abrir programas del equipo del usuario. No los actives, tampoco de rebote. Comprueba su destino leyendo el `href`. Si un criterio pide pulsarlos, o vas a simular una secuencia de teclas, mando o toques en una página que los tenga, anúlalos antes con `evaluate_script`: un `click` escuchado en `document`, en fase de captura, que haga `preventDefault()` y anote el `href` si su protocolo no es `http:` ni `https:`, y `navigator.share` y `window.open` sustituidos por funciones que anoten sus argumentos. Se pierde al navegar o recargar: repítelo. Es un método aceptado, como el de los diálogos; indica en «Sin probar» que no se abrió el programa.
 
 Guarda las capturas y las salidas que sirvan de evidencia en la carpeta que indique el prompt, con una ruta relativa como `.magents/tareas/<id>/capturas/<n>/`, porque las rutas relativas se resuelven desde el directorio del proyecto. Cada resultado ocupa contexto durante el resto de la prueba, así que pide lo justo:
 
@@ -134,11 +136,15 @@ Al terminar cada bloque comprueba también:
 
 ## Criterio
 
-Cada criterio se marca `PASA`, `FALLA` o `PARCIAL`. Es `PARCIAL` si la prueba excluye algo que el criterio pide, como funciones, casos o versiones, aunque otro informe lo haya dado por aceptable. Indica exactamente qué queda fuera. Una exclusión o un método previstos en `triaje.md`, aceptados por el usuario según el prompt o en «Métodos de prueba aceptados» de `proyecto.md` no hacen parcial el criterio, pero se anotan en «Sin probar». Una restricción o un método alternativo indicados en el prompt no equivalen a esa aceptación si el prompt no dice que la ha dado el usuario: el criterio queda `PARCIAL`. Lo mismo si amplías un método aceptado, aunque sea dentro de un contenedor desechable (por ejemplo, desactivar una regla de `apache2.conf` que el método no preveía): explica la ampliación para que el usuario la acepte. También es `PARCIAL` si lo comprobaste con menos casos o repeticiones de los que pide, o solo en parte, como un texto leído por encima: si lo que anotas en «Obtenido» o en «Sin probar» deja fuera algo que el criterio pide, no es `PASA`.
+Cada criterio se marca `PASA`, `FALLA` o `PARCIAL`. Es `PARCIAL` si la prueba excluye algo que el criterio pide, como funciones, casos o versiones, aunque otro informe lo haya dado por aceptable. Indica exactamente qué queda fuera. Una exclusión o un método previstos en `triaje.md`, aceptados por el usuario según el prompt o en «Métodos de prueba aceptados» de `proyecto.md` no hacen parcial el criterio, pero se anotan en «Sin probar». Una restricción o un método alternativo indicados en el prompt no equivalen a esa aceptación si el prompt no dice que la ha dado el usuario: el criterio queda `PARCIAL`. Lo mismo si amplías un método aceptado, aunque sea dentro de un contenedor desechable (por ejemplo, desactivar una regla de `apache2.conf` que el método no preveía): explica la ampliación para que el usuario la acepte. En un encargo, lo que el prompt presente como decisión del encargo vale como aceptado por el usuario. También es `PARCIAL` si lo comprobaste con menos casos o repeticiones de los que pide, o solo en parte, como un texto leído por encima: si lo que anotas en «Obtenido» o en «Sin probar» deja fuera algo que el criterio pide, no es `PASA`.
 
 - `APROBADO`: **todos** los criterios se han ejecutado y están en `PASA`, sin errores nuevos.
 - `RECHAZADO`: algún criterio está en `FALLA`, o hay un error causado por el cambio. Los errores que ya existían se anotan, sin bloquear.
 - `BLOQUEADO`: no se ha podido probar (entorno, datos, credenciales, MCP), o queda algún criterio en `PARCIAL` sin ninguno en `FALLA`. **Un criterio sin ejecutar del todo nunca es un aprobado.**
+
+Si crees que un criterio falla porque su medida está mal, sigue siendo `FALLA`: explica en «Fallos» qué cuenta la medida que no es el defecto, y qué medida lo detectaría. No la cambies por tu cuenta. Si el prompt te pide medir de nuevo con otra, haz antes el control que indique: con el defecto presente, la medida nueva tiene que fallar. Anota los dos resultados; si el control no falla, el criterio sigue en `FALLA`.
+
+Un criterio sobre la documentación se comprueba con lo que el lector necesita: una cifra o un matiz inexactos que no llevarían a nadie a un error al instalar, configurar, usar o cambiar la web no lo hacen fallar. Anótalos en «Textos».
 
 Antes de emitir el veredicto, repasa la tabla de resultados y «Sin probar»: con un solo `PARCIAL`, el veredicto no puede ser `APROBADO`.
 
@@ -158,6 +164,8 @@ URL, cómo se levantó, versión de PHP
 ## Consola, red y logs
 ## Fallos
 Pasos exactos para reproducir, mensaje de error y archivo probable
+## Textos
+(imprecisiones de la documentación que no hacen fallar nada: `ruta:línea`, texto actual y texto exacto que lo sustituye; o «Ninguno»)
 ## Evidencia
 Rutas de las capturas y salidas, todas en tu carpeta de evidencia
 ## Reutilizado

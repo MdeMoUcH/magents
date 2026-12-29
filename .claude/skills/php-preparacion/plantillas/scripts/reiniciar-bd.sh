@@ -3,6 +3,11 @@
 # menu: confirmar: Borra TODOS los datos de la BD de este entorno. Antes guarda una copia, que se recupera con restaurar-bd.sh.
 # Uso: reiniciar-bd.sh [--sin-copia]
 set -euo pipefail
+# Antes de nada: un --help de más no debe borrar la BD.
+if [ "$#" -gt 1 ] || { [ "$#" -eq 1 ] && [ "$1" != "--sin-copia" ]; }; then
+  echo "Uso: reiniciar-bd.sh [--sin-copia]. No se ha hecho nada." >&2
+  exit 1
+fi
 source "$(dirname "${BASH_SOURCE[0]}")/confirmar.sh"
 source "$(dirname "${BASH_SOURCE[0]}")/bd-comun.sh"
 magents_confirmar "${BASH_SOURCE[0]}"

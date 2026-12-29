@@ -430,6 +430,11 @@ estado() {
 
 orden="${1:-estado}"
 [ "$#" -eq 0 ] || shift
+# Un --help de más no debe parar ni reiniciar nada.
+if [[ "$orden" =~ ^(estado|iniciar|parar)$ ]] && [ "$#" -gt 0 ]; then
+  magents_error "ERROR: «estable.sh $orden» no lleva argumentos. No se ha hecho nada."
+  exit 1
+fi
 
 # Un solo cambio a la vez. Consultar no espera.
 if [ "$orden" != estado ]; then

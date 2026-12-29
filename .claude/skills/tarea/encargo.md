@@ -12,7 +12,7 @@ Añade una línea por decisión a `.magents/autopilot/decisiones.md`, escribiend
 - <AAAA-MM-DD> | <id de la tarea> | <tipo> | <qué se decidió> | <motivo> | <informe de donde sale>
 ```
 
-Tipos: `duda`, `consecuencia directa`, `fuera de alcance`, `borrado`, `método de prueba`, `cambio temporal`, `tarea menor`, `pendiente del usuario`, `sugerencia`, `documentación`, `riesgo`, `atasco`, `BD`. Anótalo también en el historial de `estado.md`.
+Tipos: `duda`, `consecuencia directa`, `fuera de alcance`, `borrado`, `método de prueba`, `cambio temporal`, `tarea menor`, `pendiente del usuario`, `sugerencia`, `documentación`, `riesgo`, `criterio`, `atasco`, `BD`. Anótalo también en el historial de `estado.md`.
 
 ## Preparación (paso 1)
 
@@ -64,11 +64,28 @@ No hay consulta. Cada apartado de `triaje.md` se resuelve así:
 - **Borrado rechazado** por Claude Code o el hook: no se reintenta. Si la tarea puede seguir sin él, anótalo; si no, atasco.
 - **Límite de 5 iteraciones o ciclo sin avance**: atasco.
 
+## Criterios que fallan en las pruebas
+
+Un criterio en `FALLA` se corrige en el código. No lo rebajes, no le cambies el límite ni la medida y no le excluyas casos porque el defecto no se note, sea pequeño o cueste otra iteración. Si no se consigue dentro del límite de iteraciones, atasco.
+
+Solo puedes cambiar la **medida**, nunca lo que el criterio pide, y con las tres condiciones:
+
+1. El informe de `probador` explica por qué la medida está mal: qué cuenta que no es el defecto. Quedarse cerca del límite no es una medida mala.
+2. Un control demuestra que la medida nueva detecta el defecto: con el defecto provocado en una sonda, o en una versión del código que lo tenga, tiene que fallar.
+3. El código actual la pasa, medida en todos los casos que pedía el criterio.
+
+Continúa a `probador` con SendMessage, o relánzalo, con la medida nueva y el control que tiene que hacer; guarda su informe en `pruebas-<n>-2.md`. Si además falla otro criterio, corrige antes ese y haz esto en las pruebas de la iteración siguiente. Sin control, o si el control no falla, vale la medida de antes y se corrige el código. La medida de un criterio se cambia una sola vez por tarea: si con la nueva también falla, se corrige.
+
+Anota cada cambio en el registro (tipo `criterio`), con la medida de antes y su resultado, la nueva y el suyo, y el resultado del control, y añádelo al final de `triaje.md`, sin borrar el texto original.
+
+Esto no afecta a lo que el triaje ajuste tras la comprobación de entorno, antes de programar, porque aún es el plan. Anótalo también como `criterio`, y di si rebaja lo que se pedía.
+
 ## Sugerencias (paso 5)
 
 - «Del cambio»: se aplica, en una iteración por decisión del encargo (`Causa: sugerencia`), que no cuenta para el límite.
 - Sugerencias y endurecimientos: no se aplican; van al registro. Si ya hay esa iteración, el desarrollador corrige también las sugerencias, como hace siempre que hay otra iteración.
 - Preexistentes: a la deuda, como siempre.
+- «Textos»: como en «Correcciones de textos» de `SKILL.md`. Por sí solos no gastan la iteración de sugerencias. Tras aplicarlos, repite `copia-base.sh cambios <NNNN>`, y lee ahí el cambio si no hay delta.
 
 Como mucho **una** iteración de sugerencias por tarea. Lo «del cambio» que salga después, en esa iteración o en la documentación, va a la deuda y se anota en el registro. La documentación del proyecto pendiente del paso 7 entra en esa misma iteración si aún no se ha usado; si ya se usó, va a la deuda.
 

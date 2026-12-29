@@ -30,23 +30,38 @@ commit_base() {
   echo "$hash"
 }
 
-# Un diff por tarea: de su base a la base de la siguiente, o al estado actual si es la última.
+# Un diff por tarea. En un encargo no hay commits entre tareas: vale el cambios.diff que dejó copia-base.sh.
+# En las demás, de su base a la base de la siguiente, o al estado actual si es la última.
 generar_diffs() {
-  local ids=() bases=() tarea base i siguiente archivo
+  local ids=() bases=() tarea base i siguiente archivo cambios
+  mkdir -p "$destino/diffs"
   for tarea in "$origen"/tareas/[0-9]*/; do
     [ -d "$tarea" ] || continue
+    cambios="${tarea%/}/informes/cambios.diff"
     base="$(commit_base "$tarea")"
     if [ -z "$base" ] || ! git -C "$proyecto" rev-parse -q --verify "$base^{commit}" >/dev/null; then
+      # Con cambios.diff no hace falta la base, y sin ella tampoco cierra el diff de la tarea anterior.
+      if [ -f "$cambios" ] && [ ! -L "$cambios" ]; then
+        cp "$cambios" "$destino/diffs/$(basename "$tarea").diff"
+        continue
+      fi
       magents_aviso "AVISO: sin commit base válido en $(basename "$tarea"); no se genera su diff."
       continue
     fi
     ids+=("$(basename "$tarea")")
     bases+=("$base")
   done
-  mkdir -p "$destino/diffs"
   for i in "${!ids[@]}"; do
     siguiente="${bases[$((i + 1))]:-}"
     archivo="$destino/diffs/${ids[$i]}.diff"
+    cambios="$origen/tareas/${ids[$i]}/informes/cambios.diff"
+    if [ -f "$cambios" ] && [ ! -L "$cambios" ]; then
+      cp "$cambios" "$archivo"
+      if [ ! -s "$archivo" ]; then
+        magents_aviso "AVISO: diff vacío en ${ids[$i]}."
+      fi
+      continue
+    fi
     git -C "$proyecto" diff "${bases[$i]}" ${siguiente:+"$siguiente"} -- . \
       ':(exclude,glob)**/.env' ':(exclude,glob)**/.env.*' ':(exclude,glob)**/*.pem' ':(exclude,glob)**/*.key' \
       > "$archivo"

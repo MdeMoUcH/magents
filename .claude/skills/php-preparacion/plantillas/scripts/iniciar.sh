@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 # Inicia el entorno local de pruebas o, si ya está en marcha, lo reinicia. Conserva los datos de la BD.
 # menu: confirmar-si-en-marcha: Recrea los contenedores: se pierden sus logs y temporales. La BD se conserva.
+# Uso: iniciar.sh   (sin argumentos)
 set -euo pipefail
+# Antes de nada: un --help de más no debe parar el entorno.
+if [ "$#" -gt 0 ]; then
+  echo "Uso: iniciar.sh, sin argumentos. No se ha hecho nada." >&2
+  exit 1
+fi
 source "$(dirname "${BASH_SOURCE[0]}")/confirmar.sh"
 magents_confirmar "${BASH_SOURCE[0]}"
 # Los comandos de Docker se ejecutan desde entorno/, donde está compose.yml.
