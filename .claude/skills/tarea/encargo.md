@@ -77,6 +77,7 @@ En el paso 7, «Encargos del triaje no hechos» y «Observaciones sin contrastar
 ## Al terminar (paso 8)
 
 - **BD**: restaura como siempre. Si `restaurar-bd.sh` falla, no reintentes ni toques nada: tus datos siguen en la copia. Anótalo en el registro (`BD`), con la copia y los `.sql` de `despliegue/` de esta tarea, que el usuario tendrá que aplicar tras restaurarla, y sigue: la copia queda pendiente y las tareas siguientes no la tocan (punto 5 de «Preparación»). Desde entonces, al cerrar cada tarea no restaures: añade al registro sus `.sql` de `despliegue/`, en orden.
+- **Versión estable**, si existe `.magents/scripts/estable.sh`: publica como siempre, al cerrar cada tarea. Si falla, anótalo en el registro (tipo `riesgo`) y sigue con el encargo. Una tarea atascada no publica: la estable se queda en la última tarea terminada. Si no se pudo restaurar la BD del usuario, publica igual: la estable tiene la suya.
 - **Cierre**: no se enseña al usuario. Guarda el resumen de cambios y el mensaje de commit recomendado en `informes/cierre.md`, que `/encargo` usará en su resumen. Ejecuta `.magents/scripts/copia-base.sh borrar <NNNN>`: `cambios.diff` ya tiene lo que hizo la tarea.
 
 ## Atasco

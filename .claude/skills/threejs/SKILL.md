@@ -27,12 +27,12 @@ Lo que hunde una escena 3D en una web casi nunca se ve leyendo el código como s
   ```html
   <script type="importmap">
   { "imports": {
-    "three": "js/vendor/three/0.170.0/build/three.module.min.js",
-    "three/addons/": "js/vendor/three/0.170.0/examples/jsm/"
+    "three": "./js/vendor/three/0.170.0/build/three.module.js",
+    "three/addons/": "./js/vendor/three/0.170.0/examples/jsm/"
   } }
   </script>
   ```
-  Las rutas, como construya el proyecto las de sus demás estáticos: en CFW, relativas y sin `/` inicial (skill `cfw`), y comprobadas desde una página en subcarpeta, porque una ruta relativa se resuelve contra la URL de la página.
+  Cada dirección empieza por `./`, `../` o `/`: sin eso el navegador la descarta y `three` no se resuelve. Por lo demás, como construya el proyecto las de sus otros estáticos: en CFW, relativas, con `./` y sin `/` inicial (skill `cfw`), y comprobadas desde una página en subcarpeta, porque una ruta relativa se resuelve contra la URL de la página.
 - Nada se carga de un CDN ni de otro origen.
 
 ## Recursos

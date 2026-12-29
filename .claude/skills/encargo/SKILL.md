@@ -65,7 +65,7 @@ preparación | plan | tareas | parada del inventario | terminado: <motivo>
 ## Límites, también en automático
 
 - Sin commits, sin `push` y sin escribir nada con git.
-- Nada de `despliegue/` fuera del entorno local, nada en producción, nada publicado. Sin red: lo que la necesite se atasca.
+- Nada de `despliegue/` fuera del entorno local, nada en producción, nada publicado, salvo la versión estable de la red de casa, si el proyecto la tiene, con `.magents/scripts/estable.sh publicar <NNNN>` al cerrar cada tarea. Sin red: lo que la necesite se atasca.
 - Ni `.claude/` ni `.magents/rutas-autorizadas.txt`: lo que pida un triaje va a «Pendiente de ti» del resumen.
 - Docker, solo el del entorno del proyecto y los contenedores desechables de `magents-normas`, sin descargar imágenes nuevas.
 - No borres copias de la BD del usuario ni uses `reiniciar-bd.sh --sin-copia`.
@@ -92,7 +92,7 @@ Lanza `planificador` con la petición íntegra y la ruta de `.magents/proyecto.m
 
 Si el plan es una migración en su inventario (tipo «Migración a CFW: inventario»), díselo: el encargo parará al terminar el inventario para que lo repase.
 
-Antes de la primera tarea, enséñale una vez este aviso: «**Mientras dure el encargo:** la web del entorno local usa la BD de pruebas, y cada tarea la reinicia. No la uses: lo que hagas se perderá o estorbará las pruebas. Tus datos se guardan antes de cada tarea en `.magents/bd-usuario/` y se restauran al terminarla. Ya puedes dejarlo trabajando.» Si la BD no es MySQL ni MariaDB, cambia la frase de los datos por: «`reiniciar-bd.sh` no guarda copia con este motor: lo que tengas en la BD se perderá».
+Antes de la primera tarea, enséñale una vez este aviso: «**Mientras dure el encargo:** la web del entorno local usa la BD de pruebas, y cada tarea la reinicia. No la uses: lo que hagas se perderá o estorbará las pruebas. Tus datos se guardan antes de cada tarea en `.magents/bd-usuario/` y se restauran al terminarla. Ya puedes dejarlo trabajando.» Si existe `.magents/scripts/estable.sh`, añade: «Para usar la web mientras tanto, abre la versión estable», con la dirección que da `estable.sh estado`. Si la BD no es MySQL ni MariaDB, cambia la frase de los datos por: «`reiniciar-bd.sh` no guarda copia con este motor: lo que tengas en la BD se perderá».
 
 ## 3. Tareas
 
@@ -112,7 +112,7 @@ Repite hasta que no quede ninguna `pendiente`:
 
 Escribe `.magents/autopilot/resumen.md` y enséñaselo en la conversación:
 
-1. **Estado general**: tareas hechas, atascadas (con el motivo) y saltadas, y por qué terminó el encargo.
+1. **Estado general**: tareas hechas, atascadas (con el motivo) y saltadas, y por qué terminó el encargo. Con `.magents/scripts/estable.sh`, también la versión estable que ha quedado y su dirección (`estable.sh estado`).
 2. **Por tarea**, en el orden del plan: qué hizo en dos líneas, de su `informes/cierre.md`; enlaces a su ficha (`README.md` de la tarea) y a su `informes/cambios.diff` (o `atascada.diff`); y 2 o 3 capturas de su última ejecución de `probador` que su informe cite para los criterios, mejor escritorio y móvil si hay cambios visuales. Si se omitieron las pruebas, dilo.
 3. **Lo que se decidió en tu lugar**: `decisiones.md`, agrupado por tipo, empezando por las dudas, los riesgos y lo que no se aplicó.
 4. **Deuda nueva**: los ids de `.magents/deuda.md` que abrieron las tareas del encargo.

@@ -13,6 +13,17 @@ Sin contraseñas de producción aquí. Este archivo no se versiona, porque `.mag
 - Usuarios de prueba: <!-- rol y cómo obtener el acceso -->
 - Aislamiento de producción: <!-- qué configuración se sustituye y cómo se ha comprobado -->
 
+## Versión estable
+
+<!-- Solo si el usuario la quiere; si no, borra la sección.
+- Dirección: la da .magents/scripts/estable.sh estado; puertos HTTP y HTTPS
+- Qué es: copia de la web en .magents/estable/sitio/, con su propio contenedor, que arranca con Docker; si tiene BD propia
+- Cuándo cambia: al cerrar cada tarea, con .magents/scripts/estable.sh publicar <NNNN>. Guarda las cinco últimas versiones
+- A mano: estable.sh volver, parar e iniciar
+- Acceso: solo la red de casa (cuál), también desde este equipo por su IP de casa y no por 127.0.0.1, en .magents/estable/estable.conf. El certificado HTTPS es propio: cada aparato lo acepta la primera vez
+- Archivos sustituidos en .magents/estable/config/, que hay que actualizar si cambian en el proyecto
+- Las pruebas de las tareas se hacen siempre en el entorno local, nunca aquí -->
+
 ## Stack
 
 - Versión de PHP en producción: <!-- condiciona la sintaxis que se puede usar; indica si es confirmada o supuesta -->

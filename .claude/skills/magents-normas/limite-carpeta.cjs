@@ -3,6 +3,7 @@
 // Es una barrera ante errores, no un aislamiento: no ve lo que haga el código PHP o JS al ejecutarse,
 // ni lo que hagan los scripts de .magents/scripts/. Ante la duda, bloquea.
 // Con el argumento solo-magents (agentes que no programan), además solo deja escribir en .magents/ y en sondas magents-sonda-* o magents_sonda_* (y en lo que haya dentro de una carpeta sonda).
+// Con subagente (desarrollador), escribe en todo el proyecto, pero no maneja la versión estable; solo-magents tampoco.
 // De lo que se ejecuta dentro de un contenedor solo mira las órdenes que escriben en el proyecto montado.
 'use strict';
 const fs = require('fs');
@@ -10,7 +11,15 @@ const os = require('os');
 const path = require('path');
 
 const ARCHIVO_RUTAS = '.magents/rutas-autorizadas.txt';
+// Carpetas que ningún agente lee ni cambia. nombres: archivos como los suyos, para saber si un --include los alcanza.
 const COPIAS_BD = '.magents/bd-usuario';
+const ESTABLE = '.magents/estable';
+const PRIVADAS = [
+  { ruta: COPIAS_BD, motivo: 'guarda copias de la BD del usuario', uso: 'solo las usan guardar-bd.sh y restaurar-bd.sh', nombres: ['20260101-000000.sql', 'pendiente'] },
+  { ruta: `${ESTABLE}/copias`, motivo: 'guarda copias de la BD de la versión estable', uso: 'solo las usa estable.sh', nombres: ['20260101-000000-0001.sql'] },
+  { ruta: `${ESTABLE}/tls`, motivo: 'guarda la clave privada de la versión estable', uso: 'solo la usa estable.sh', nombres: ['estable.key', 'estable.crt'] },
+  { ruta: `${ESTABLE}/datos`, motivo: 'guarda los datos del usuario en la versión estable', uso: 'solo los usa su web', nombres: ['a.jpg', 'a.pdf', 'a.txt', 'a.json', 'a.csv', 'a.sqlite', 'datos'] },
+];
 const HOME = os.homedir();
 // Nunca se modifican, aunque haya una ruta autorizada.
 const CRITICAS = ['/bin', '/boot', '/dev', '/etc', '/lib', '/lib32', '/lib64', '/proc', '/root', '/run', '/sbin', '/sys', '/usr', '/var'];
@@ -429,12 +438,13 @@ function analizarSintaxis(texto, variables) {
 }
 
 class Analizador {
-  constructor(raiz, cwd, autorizadas, soloMagents = false) {
+  constructor(raiz, cwd, autorizadas, soloMagents = false, subagente = soloMagents) {
     this.raiz = raiz;
     this.cwd = cwd;
     this.cwdConocido = true;
     this.autorizadas = autorizadas;
     this.soloMagents = soloMagents;
+    this.subagente = subagente;
     this.profundidad = 0;
     this.shellDeEntrada = false;
     this.codigoDeEntrada = false;
@@ -480,29 +490,38 @@ class Analizador {
       || dentroDe(ruta, path.join(HOME, '.claude/projects')) && /\/(tasks|tool-results)(\/|$)/.test(ruta);
   }
 
-  // Un comodín como .magents/*/*.sql puede alcanzar las copias de la BD aunque su parte fija no lo haga.
-  comodinEnCopias(texto) {
+  // Un comodín como .magents/*/*.sql puede alcanzar una carpeta privada aunque su parte fija no lo haga.
+  comodinEnPrivadas(texto) {
     if (!/[*?[]/.test(texto)) return;
-    const copias = path.join(this.raiz, COPIAS_BD);
-    if (!fs.existsSync(copias)) return;
-    let coincide;
+    const privadas = PRIVADAS.filter((p) => fs.existsSync(path.join(this.raiz, p.ruta)));
+    if (!privadas.length) return;
+    let rutas;
     if (typeof fs.globSync === 'function') {
       try {
-        coincide = fs.globSync(texto, { cwd: this.cwd }).some((m) => dentroDe(real(path.resolve(this.cwd, m)), copias));
+        rutas = fs.globSync(texto, { cwd: this.cwd }).map((m) => real(path.resolve(this.cwd, m)));
       } catch {
-        coincide = undefined;
+        rutas = undefined;
       }
     }
-    // Sin globSync, basta con que la parte fija esté por encima de la carpeta.
-    if (coincide === undefined) coincide = dentroDe(copias, this.resolver(texto));
-    if (coincide) bloquea(`${texto} alcanza ${COPIAS_BD}/, que guarda copias de la BD del usuario: escribe un comodín que no la incluya`);
+    for (const p of privadas) {
+      const carpeta = path.join(this.raiz, p.ruta);
+      // Sin globSync, basta con que la parte fija esté por encima de la carpeta.
+      const coincide = rutas ? rutas.some((r) => dentroDe(r, carpeta)) : dentroDe(carpeta, this.resolver(texto));
+      if (coincide) bloquea(`${texto} alcanza ${p.ruta}/, que ${p.motivo}: escribe un comodín que no la incluya`);
+    }
+  }
+
+  comprobarPrivadas(ruta) {
+    for (const p of PRIVADAS) {
+      if (dentroDe(ruta, path.join(this.raiz, p.ruta))) bloquea(`${p.ruta}/ ${p.motivo}: ${p.uso}`);
+    }
   }
 
   comprobarLectura(texto) {
     if (this.contenedor) return;
-    this.comodinEnCopias(texto);
+    this.comodinEnPrivadas(texto);
     const ruta = this.resolver(texto);
-    if (dentroDe(ruta, path.join(this.raiz, COPIAS_BD))) bloquea(`${COPIAS_BD}/ guarda copias de la BD del usuario: solo las usan guardar-bd.sh y restaurar-bd.sh`);
+    this.comprobarPrivadas(ruta);
     if (ruta === '/dev/urandom' || ruta === '/dev/zero' || ruta === '/dev/stdin' || SALIDAS_INOFENSIVAS.has(ruta)) return;
     if (!this.lecturaPermitida(ruta)) bloquea(`la ruta ${ruta} está fuera de la raíz del proyecto`);
   }
@@ -533,8 +552,8 @@ class Analizador {
       if (dentroDe(ruta, path.join(this.raiz, protegida))) bloquea(`no se puede modificar ${protegida}/`);
     }
     if (ruta === path.join(this.raiz, ARCHIVO_RUTAS)) bloquea(`${ARCHIVO_RUTAS} solo lo edita el usuario`);
-    if (dentroDe(ruta, path.join(this.raiz, COPIAS_BD))) bloquea(`${COPIAS_BD}/ guarda copias de la BD del usuario: solo las usan guardar-bd.sh y restaurar-bd.sh`);
-    this.comodinEnCopias(texto);
+    this.comprobarPrivadas(ruta);
+    this.comodinEnPrivadas(texto);
     if (this.soloMagents && !dentroDe(ruta, path.join(this.raiz, '.magents')) && !this.enSonda(ruta)
       && !this.autorizadas.some((base) => dentroDe(ruta, base))) {
       bloquea(`este agente solo escribe en .magents/ (los temporales, en la carpeta tmp/ de la tarea) y en sondas llamadas magents-sonda-<algo> o magents_sonda_<algo>; ${ruta} no lo es`);
@@ -563,6 +582,14 @@ class Analizador {
         const orden = m[1].trim().split(/\s+/)[0] || '';
         if (/^(guardar|cambios|deshacer|borrar)$/.test(orden) || /^["'$`\\]/.test(orden)) {
           bloquea('copia-base.sh: solo puedes usar «lista»; guardar, cambios, deshacer y borrar los ejecuta el orquestador de /encargo');
+        }
+      }
+    }
+    if (this.subagente) {
+      for (const m of texto.matchAll(/estable\.sh\b([^\n;&|)]*)/g)) {
+        const orden = m[1].trim().split(/\s+/)[0] || '';
+        if (/^(publicar|volver|iniciar|parar)$/.test(orden) || /^["'$`\\]./.test(orden)) {
+          bloquea('estable.sh: solo puedes usar «estado»; publicar, volver, iniciar y parar son del orquestador y del usuario');
         }
       }
     }
@@ -678,7 +705,7 @@ class Analizador {
       return;
     }
     if (/^#!.*\b(ba|z|da)?sh\b/.test(contenido) || /\.sh$/.test(ruta)) {
-      const copia = new Analizador(this.raiz, this.cwd, this.autorizadas, this.soloMagents);
+      const copia = new Analizador(this.raiz, this.cwd, this.autorizadas, this.soloMagents, this.subagente);
       copia.profundidad = this.profundidad;
       copia.analizar(contenido);
     }
@@ -924,30 +951,46 @@ class Analizador {
     }
   }
 
-  // Una búsqueda o copia recursiva desde una carpeta que contiene las copias de la BD del usuario las recorre también.
+  // Una búsqueda o copia recursiva desde una carpeta que contiene una privada la recorre también.
   recorridoPorCopias(nombre, argumentos) {
     if (this.contenedor) return;
-    const copias = path.join(this.raiz, COPIAS_BD);
-    if (!fs.existsSync(copias)) return;
+    for (const privada of PRIVADAS) {
+      if (fs.existsSync(path.join(this.raiz, privada.ruta))) this.recorridoPorPrivada(nombre, argumentos, privada);
+    }
+  }
+
+  recorridoPorPrivada(nombre, argumentos, privada) {
+    const copias = path.join(this.raiz, privada.ruta);
+    // Vale excluir la carpeta o una de las que la contienen.
+    const excluibles = privada.ruta.split('/');
+    // Las de la estable se excluyen todas a la vez.
+    const excluir = excluibles[1];
     const textos = argumentos.map((a) => a.texto);
     const corta = (letras) => textos.some((t) => new RegExp(`^-[a-zA-Z]*[${letras}]`).test(t) && !t.startsWith('--'));
-    // Excluir: el valor de la opción, en el argumento siguiente o tras «=», tiene que alcanzar bd-usuario o .magents.
+    // Excluir: el valor de la opción, en el argumento siguiente o tras «=», tiene que alcanzar la carpeta o una de las que la contienen.
     const excluye = (opcion) => textos.some((t, n) => {
       const igual = t.match(/^(--?[^=]+)=(.*)$/);
       const valor = igual && opcion.test(igual[1]) ? igual[2] : (opcion.test(t) ? textos[n + 1] : null);
       if (valor == null) return false;
       const limpio = valor.replace(/^!/, '').replace(/\/+$/, '');
-      return /(^|\/)(bd-usuario|\.magents)(\/|$)/.test(limpio) || ['bd-usuario', '.magents'].some((b) => comodinARegex(path.basename(limpio)).test(b));
+      // «.magents/estable/tls» no excluye «.magents/estable/datos», aunque nombre a .magents.
+      if (limpio.includes('/')) {
+        const partes = limpio.replace(/^\.?\//, '').split('/').filter((x) => !/^\*+$/.test(x));
+        const casa = (x, k) => excluibles[k] !== undefined && comodinARegex(x).test(excluibles[k]);
+        const desde = partes.length ? excluibles.findIndex((_, k) => casa(partes[0], k)) : -1;
+        return desde >= 0 && partes.every((x, k) => casa(x, desde + k));
+      }
+      return excluibles.some((b) => comodinARegex(limpio).test(b));
     });
     let recursivo = false;
     let excluida = false;
     let raices = this.posicionales(argumentos).filter((a) => !a.dinamica).map((a) => a.texto);
     if (/^[ef]?grep$/.test(nombre)) {
       recursivo = corta('rR') || textos.some((t, n) => /^--(dereference-)?recursive$|^--directories=recurse$/.test(t) || (t === '-d' && textos[n + 1] === 'recurse'));
-      // Con --include solo se leen los archivos que casan: las copias son .sql y «pendiente».
+      // Con --include solo se leen los archivos que casan: basta con que ninguno sea como los de la carpeta.
       const incluidos = textos.flatMap((t, n) => (t.startsWith('--include=') ? [t.slice(10)] : (t === '--include' ? [textos[n + 1] || ''] : [])));
       excluida = excluye(/^--exclude-dir$/)
-        || (incluidos.length > 0 && !incluidos.some((g) => comodinARegex(g).test('20260101-000000.sql') || comodinARegex(g).test('pendiente')));
+        || (incluidos.length > 0 && !incluidos.some((g) => privada.nombres.some((x) => comodinARegex(g).test(x))));
       if (!argumentos.some((a) => /^(-e|-f|--regexp|--file)/.test(a.texto))) raices = raices.slice(1);
       if (!raices.length) raices = ['.'];
     } else if (nombre === 'rg') {
@@ -979,7 +1022,7 @@ class Analizador {
     for (const r of raices) {
       const ruta = this.resolver(r);
       if (ruta !== copias && dentroDe(copias, ruta)) {
-        bloquea(`${nombre} recorrería ${COPIAS_BD}/, que guarda copias de la BD del usuario: exclúyela (grep --exclude-dir=bd-usuario, find con -path '*/bd-usuario' -prune, tar o rsync --exclude=bd-usuario) o recorre una carpeta más concreta`);
+        bloquea(`${nombre} recorrería ${privada.ruta}/, que ${privada.motivo}: exclúyela (grep --exclude-dir=${excluir}, find con -path '*/${excluir}' -prune, tar o rsync --exclude=${excluir}) o recorre una carpeta más concreta`);
       }
     }
   }
@@ -1249,7 +1292,7 @@ class Analizador {
   }
 
   analizadorDeContenedor(montajes, cwd) {
-    const dentro = new Analizador(this.raiz, cwd, this.autorizadas, this.soloMagents);
+    const dentro = new Analizador(this.raiz, cwd, this.autorizadas, this.soloMagents, this.subagente);
     // servicios: nombres que resuelven dentro del entorno; vacío si no se conocen.
     dentro.contenedor = { montajes, anfitrion: this, servicios: this.contenedores().servicios };
     dentro.profundidad = this.profundidad;
@@ -1406,11 +1449,15 @@ class Analizador {
 
   dockerCompose(argumentos) {
     let i = 0;
+    let estable = dentroDe(this.cwd, path.join(this.raiz, ESTABLE));
     for (; i < argumentos.length; i += 1) {
       const a = argumentos[i];
       if (/^(-f|--file|--project-directory|--env-file)$/.test(a.texto)) {
         i += 1;
-        if (argumentos[i] && !argumentos[i].dinamica) this.comprobarLectura(argumentos[i].texto);
+        if (argumentos[i] && !argumentos[i].dinamica) {
+          this.comprobarLectura(argumentos[i].texto);
+          if (dentroDe(this.resolver(argumentos[i].texto), path.join(this.raiz, ESTABLE))) estable = true;
+        }
       } else if (/^(-p|--project-name)$/.test(a.texto) || /^--project-name=/.test(a.texto)) {
         const valor = a.texto.includes('=') ? { ...a, texto: a.texto.split('=').slice(1).join('=') } : argumentos[i + 1];
         if (!a.texto.includes('=')) i += 1;
@@ -1426,6 +1473,9 @@ class Analizador {
     }
     const sub = argumentos[i]?.texto;
     const resto = argumentos.slice(i + 1);
+    if (estable && !/^(ps|logs|port|config|images|version)$/.test(sub || '')) {
+      bloquea(`docker compose ${sub || ''} sobre la versión estable: solo se maneja con .magents/scripts/estable.sh`);
+    }
     if ((sub === 'down' || sub === 'rm') && resto.some((a) => /^(-v|--volumes|-[a-z]*v[a-z]*)$/.test(a.texto))) {
       bloquea('borrar los volúmenes de este entorno solo se hace con .magents/scripts/reiniciar-bd.sh');
     }
@@ -1479,9 +1529,9 @@ function leerAutorizadas(raiz) {
   return contenido.split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#') && path.isAbsolute(l)).map(real);
 }
 
-function revisarHerramienta(entrada, raiz, soloMagents) {
+function revisarHerramienta(entrada, raiz, soloMagents, subagente) {
   const cwd = real(entrada.cwd || raiz);
-  const analizador = new Analizador(raiz, cwd, leerAutorizadas(raiz), soloMagents);
+  const analizador = new Analizador(raiz, cwd, leerAutorizadas(raiz), soloMagents, subagente);
   const datos = entrada.tool_input || {};
   const herramienta = entrada.tool_name || '';
   if (herramienta === 'Bash') {
@@ -1518,9 +1568,9 @@ function principal() {
   const raizTexto = process.env.CLAUDE_PROJECT_DIR;
   if (!raizTexto) throw new Error('falta CLAUDE_PROJECT_DIR');
   const modo = process.argv[2] || '';
-  if (modo && modo !== 'solo-magents') throw new Error(`modo desconocido: ${modo}`);
+  if (modo && modo !== 'solo-magents' && modo !== 'subagente') throw new Error(`modo desconocido: ${modo}`);
   try {
-    revisarHerramienta(entrada, real(raizTexto), modo === 'solo-magents');
+    revisarHerramienta(entrada, real(raizTexto), modo === 'solo-magents', modo !== '');
   } catch (error) {
     if (!(error instanceof Bloqueo)) throw error;
     const salida = error.sinAlternativa

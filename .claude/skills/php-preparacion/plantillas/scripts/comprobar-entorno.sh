@@ -128,6 +128,10 @@ if [ -e "$entorno/compose.yml" ]; then
   fi
 fi
 
+if [ -e "$magents_dir/estable/compose.yml" ] && [ ! -x "$scripts/estable.sh" ]; then
+  problema "hay versión estable y falta .magents/scripts/estable.sh o no es ejecutable; vuelve a ejecutar install.sh de magents."
+fi
+
 if [ "$problemas" -gt 0 ]; then
   echo "Ejecuta /preparar en Claude Code y elige «Revisar» para arreglarlo." >&2
 else

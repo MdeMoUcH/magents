@@ -1,0 +1,71 @@
+# Versión estable de la web, para la red de casa. La genera /preparar y la gestiona .magents/scripts/estable.sh.
+# Proyecto de Docker aparte: iniciar.sh y parar.sh del entorno local no la tocan. No usar en producción.
+name: magents-__PROYECTO__-estable
+
+services:
+  web:
+    build: .
+    restart: unless-stopped
+    ports:
+      # Solo IPv4: en IPv6 los equipos pueden tener dirección pública. El acceso lo limita estable.conf.
+      - "0.0.0.0:__PUERTO_HTTP__:80"
+      # HTTPS con certificado propio: cámara, sensores o realidad virtual lo exigen fuera de este equipo.
+      - "0.0.0.0:__PUERTO_HTTPS__:443"
+    # Con tu usuario, para que lo que escriba la web no quede como propiedad de root.
+    user: "${MAGENTS_UID:-1000}:${MAGENTS_GID:-1000}"
+    volumes:
+      # Se monta la carpeta que contiene el enlace «actual», para poder cambiarlo en marcha.
+      - ./sitio:/srv/sitio:ro
+      - ./tls:/srv/tls:ro
+      # Lo único donde escribe la web: las carpetas de escribibles.txt.
+      - ./datos:/srv/datos
+    # Las mismas variables que el servicio web del entorno local, si las tiene:
+    # environment:
+    #   __VARIABLE__: __VALOR_DE_PRUEBA__
+    healthcheck:
+      # Cualquier respuesta HTTP sirve: estable.sh comprueba después el código.
+      test: ["CMD", "curl", "-sS", "-o", "/dev/null", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      default:
+        ipv4_address: __SUBRED__.18
+    # Con base de datos, descomenta esto, el servicio bd y el volumen:
+    # depends_on:
+    #   bd:
+    #     condition: service_healthy
+    # extra_hosts:
+    #   - "bd:__SUBRED__.19"
+    #   # Cada servidor de correo que use la configuración: aquí no se envía nada.
+    #   - "mailpit:127.0.0.1"
+
+  # Propia de la estable y sin puerto publicado. La primera publicación la carga con la BD local.
+  # bd:
+  #   image: mariadb:__VERSION_BD__
+  #   restart: unless-stopped
+  #   networks:
+  #     default:
+  #       ipv4_address: __SUBRED__.19
+  #   environment:
+  #     MARIADB_DATABASE: pruebas
+  #     MARIADB_USER: pruebas
+  #     MARIADB_PASSWORD: pruebas
+  #     MARIADB_RANDOM_ROOT_PASSWORD: "1"
+  #   volumes:
+  #     - bd:/var/lib/mysql
+  #   healthcheck:
+  #     test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+  #     interval: 5s
+  #     timeout: 5s
+  #     retries: 40
+
+# volumes:
+#   bd:
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: __SUBRED__.16/28
+          gateway: __SUBRED__.17

@@ -566,6 +566,44 @@ caso('bloquea', 'Write en las copias de la BD', decision({ tool_name: 'Write', t
 caso('bloquea', 'Grep en las copias de la BD', decision({ tool_name: 'Grep', tool_input: { pattern: 'a', path: '.magents/bd-usuario' } }));
 caso('bloquea', 'reiniciar-bd.sh --sin-copia', bash('.magents/scripts/reiniciar-bd.sh --sin-copia'));
 caso('bloquea', 'reiniciar-bd.sh --sin-copia con bash', bash('bash .magents/scripts/reiniciar-bd.sh --sin-copia 2>&1 | tail -3', 'solo-magents'));
+// Versión estable.
+caso('permite', 'grep -r de la raíz sin versión estable, excluyendo bd-usuario', bash('grep -rn --exclude-dir=bd-usuario pass .'));
+for (const [carpeta, archivo] of [['tls', 'estable.key'], ['copias', '20260101-000000-0001.sql'], ['datos', 'a.jpg'], ['sitio', 'index.php']]) {
+  fs.mkdirSync(path.join(raiz, '.magents/estable', carpeta), { recursive: true });
+  fs.writeFileSync(path.join(raiz, '.magents/estable', carpeta, archivo), 'x');
+}
+caso('bloquea', 'leer la clave privada', bash('cat .magents/estable/tls/estable.key'));
+caso('bloquea', 'Read de la clave privada', decision({ tool_name: 'Read', tool_input: { file_path: `${raiz}/.magents/estable/tls/estable.key` } }));
+caso('bloquea', 'comodín sobre tls', bash('cat .magents/estable/*/estable.key'));
+caso('bloquea', 'copia de la BD estable', bash('head .magents/estable/copias/20260101-000000-0001.sql'));
+caso('bloquea', 'datos de la estable', bash('ls .magents/estable/datos'));
+caso('bloquea', 'escribir en los datos de la estable', bash('rm .magents/estable/datos/a.jpg'));
+caso('permite', 'leer la configuración de la estable', bash('cat .magents/estable/estable.conf', 'solo-magents'));
+caso('permite', 'preparador escribe la configuración', decision({ tool_name: 'Write', tool_input: { file_path: `${raiz}/.magents/estable/compose.yml`, content: '' } }, 'solo-magents'));
+caso('bloquea', 'grep -r de la raíz excluyendo solo bd-usuario', bash('grep -rn --exclude-dir=bd-usuario pass .'));
+caso('permite', 'grep -r excluyendo bd-usuario y estable', bash('grep -rn --exclude-dir=bd-usuario --exclude-dir=estable pass .'));
+caso('permite', 'grep -r excluyendo .magents', bash('grep -rn --exclude-dir=.magents pass .'));
+caso('permite', 'grep -r solo de PHP', bash("grep -rn --include='*.php' pass ."));
+caso('bloquea', 'grep -r de .txt', bash("grep -rn --include='*.txt' pass ."));
+caso('bloquea', 'tar que excluye solo tls y bd-usuario', bash('tar --exclude=.magents/bd-usuario --exclude=.magents/estable/tls -czf .magents/tareas/1/tmp/a.tgz .'));
+caso('permite', 'tar que excluye .magents/estable y bd-usuario', bash('tar --exclude=.magents/bd-usuario --exclude=.magents/estable -czf .magents/tareas/1/tmp/a.tgz .'));
+for (const modo of ['solo-magents', 'subagente']) {
+  caso('permite', `estable.sh estado, ${modo}`, bash('.magents/scripts/estable.sh estado', modo));
+  caso('permite', `estable.sh sin orden, ${modo}`, bash('.magents/scripts/estable.sh 2>&1 | tail -3', modo));
+  caso('permite', `leer estable.sh, ${modo}`, bash('cat .magents/scripts/estable.sh', modo));
+  caso('bloquea', `estable.sh publicar, ${modo}`, bash('.magents/scripts/estable.sh publicar 0003', modo));
+  caso('bloquea', `estable.sh volver con bash, ${modo}`, bash('bash .magents/scripts/estable.sh volver', modo));
+  caso('bloquea', `estable.sh parar dentro de bash -c, ${modo}`, bash('bash -c ".magents/scripts/estable.sh parar"', modo));
+  caso('bloquea', `estable.sh con la orden en una variable, ${modo}`, bash('o=parar; .magents/scripts/estable.sh "$o"', modo));
+}
+caso('permite', 'estable.sh publicar, orquestador', bash('.magents/scripts/estable.sh publicar 0003'));
+caso('bloquea', 'docker compose down de la estable', bash('docker compose -f .magents/estable/compose.yml down'));
+caso('bloquea', 'docker compose exec en la estable', bash('docker compose -f .magents/estable/compose.yml exec -T web ls'));
+caso('bloquea', 'docker compose stop desde la carpeta de la estable', bash('cd .magents/estable && docker compose stop'));
+caso('permite', 'docker compose logs de la estable', bash('docker compose -f .magents/estable/compose.yml logs web'));
+caso('permite', 'desarrollador escribe en el proyecto', bash('touch cfw/nuevo.php', 'subagente'));
+fs.rmSync(path.join(raiz, '.magents/estable'), { recursive: true });
+
 caso('permite', 'copia-base.sh lista, agente que no programa', bash('.magents/scripts/copia-base.sh lista 0003 | sort -u', 'solo-magents'));
 caso('permite', 'leer copia-base.sh, agente que no programa', bash('cat .magents/scripts/copia-base.sh', 'solo-magents'));
 caso('bloquea', 'copia-base.sh deshacer, agente que no programa', bash('.magents/scripts/copia-base.sh deshacer 0003', 'solo-magents'));

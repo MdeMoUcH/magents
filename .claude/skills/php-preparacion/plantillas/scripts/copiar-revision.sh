@@ -90,12 +90,13 @@ fi
 destino="$magents/.magents/revision/$(basename "$proyecto")"
 mkdir -p "$destino"
 
-# Fuera: datos, copias de la BD del usuario y configuración sustituta, copias de entornos, temporales y copias del código de cada iteración.
+# Fuera: la versión estable, con su clave privada y sus datos; datos, copias de la BD del usuario y configuración sustituta, copias de entornos, temporales y copias del código de cada iteración.
 # --no-links evita enlaces a otras rutas.
 rsync -a --delete --no-links \
   --exclude '/entorno/bd-inicial' \
   --exclude '/entorno/config' \
   --exclude '/bd-usuario' \
+  --exclude '/estable' \
   --exclude '/entorno.anterior' \
   --exclude '/entorno.anterior-*' \
   --exclude '/tareas/*/tmp' \

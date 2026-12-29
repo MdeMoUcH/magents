@@ -94,6 +94,7 @@ fi
 rm -f "$destino/.claude/skills/magents-normas/limite-carpeta.test.cjs"
 rm -f "$destino/.claude/skills/php-preparacion/plantillas/scripts/bd.test.sh"
 rm -f "$destino/.claude/skills/php-preparacion/plantillas/scripts/copia-base.test.sh"
+rm -f "$destino/.claude/skills/php-preparacion/plantillas/scripts/estable.test.sh"
 
 # Ni magents ni lo que generan los agentes se versionan. El .htaccess protege .magents/ solo en Apache.
 gitignore="$destino/.gitignore"
@@ -199,8 +200,16 @@ if [ -e "$entorno/iniciar.sh" ] || [ -e "$scripts/iniciar.sh" ]; then
   fi
 fi
 
+# Versión estable, solo si el proyecto la tiene. Su configuración y sus datos, en .magents/estable/, no se tocan.
+if [ -e "$destino/.magents/estable/compose.yml" ]; then
+  instalar_script estable.sh
+  if grep -q '^  bd:' "$destino/.magents/estable/compose.yml"; then
+    instalar_script bd-comun.sh
+  fi
+fi
+
 # Registro de lo instalado, para distinguir en la próxima instalación los cambios propios.
-(cd "$scripts" && sha256sum copiar-revision.sh comprobar-entorno.sh confirmar.sh guardar-iteracion.sh copia-base.sh ocultar-siembra.sh menu.sh $(ls iniciar.sh parar.sh bd-comun.sh reiniciar-bd.sh guardar-bd.sh restaurar-bd.sh probar-migracion.sh 2>/dev/null)) > "$instalados"
+(cd "$scripts" && sha256sum copiar-revision.sh comprobar-entorno.sh confirmar.sh guardar-iteracion.sh copia-base.sh ocultar-siembra.sh menu.sh $(ls iniciar.sh parar.sh bd-comun.sh reiniciar-bd.sh guardar-bd.sh restaurar-bd.sh probar-migracion.sh estable.sh 2>/dev/null)) > "$instalados"
 
 magents_pintar "1;32" "Instalado en $destino"
 echo
