@@ -100,6 +100,58 @@ comprobar "sin base ni cambios.diff, avisa y no genera" 'grep -q "sin commit bas
 bash "$s/copiar-revision.sh" --sin-diff < /dev/null > /dev/null 2>&1
 comprobar "--sin-diff borra los anteriores" '[ ! -e "$d" ]'
 
+# --- Cargador de threejs, con un three.js de mentira.
+t="$tmp/tres"
+v="$t/js/vendor/three/0.1.0"
+mkdir -p "$v/build" "$v/examples/jsm" "$t/sub"
+cat > "$v/build/three.module.js" <<'FIN'
+export const REVISION = '1';
+export class WebGLRenderer { constructor() { throw new Error('el de verdad'); } }
+FIN
+echo "import { REVISION } from 'three'; export const extra = 'extra' + REVISION;" > "$v/examples/jsm/e.js"
+cat > "$t/js/escena.js" <<'FIN'
+import { WebGLRenderer } from 'three';
+import { extra } from 'three/addons/e.js';
+export function crear(c, fuga) {
+	if (!document.createElement('canvas').getContext('webgl2')) return { renderer: null };
+	const renderer = new WebGLRenderer(), f = () => {};
+	const g = Object.assign(new EventTarget(), { attributes: { position: { count: 6 } } });
+	const malla = { isMesh: true, geometry: g, material: {}, layers: { test: () => true } };
+	const escena = { updateMatrixWorld() {}, traverseVisible: h => h(malla) };
+	window.addEventListener('resize', f);
+	renderer.setAnimationLoop(() => renderer.render(escena));
+	return { renderer, extra, destruir() { if (!fuga) { window.removeEventListener('resize', f); g.dispatchEvent(new Event('dispose')); } renderer.dispose(); } };
+}
+FIN
+cat > "$t/p.mjs" <<'FIN'
+const { crear } = await import('./js/escena.js');
+for (const fuga of [false, true]) {
+	const e = crear(document.body, fuga);
+	if (!e.renderer) { console.log('sin webgl'); break; }
+	magents.fotograma();
+	const antes = [e.extra, e.renderer.info.render.triangles, e.renderer.info.memory.geometries, magents.escuchas().length, magents.animando()];
+	e.destruir();
+	console.log(...antes, '|', e.renderer.info.memory.geometries, magents.escuchas().length, magents.animando());
+}
+FIN
+cargador="$raiz/.claude/skills/threejs/herramientas/cargador.mjs"
+cargar() { salida="$(cd "$1" && node --import "$cargador" "$t/p.mjs" 2>&1)"; codigo=$?; }
+cargar "$t"
+comprobar "cargador: escena limpia y con fuga" '[ "$salida" = "extra1 2 1 1 1 | 0 0 0
+extra1 2 1 1 1 | 1 1 0" ]'
+salida="$(cd "$t" && SIN_WEBGL=1 node --import "$cargador" p.mjs 2>&1)"
+comprobar "cargador: sin WebGL" '[ "$salida" = "sin webgl" ]'
+cargar "$t/sub"
+comprobar "cargador: avisa si no hay copia de three.js" '[ "$codigo" -eq 1 ] && [[ "$salida" == *"una sola copia"* ]]'
+
+# --- Lo que las skills citan de .claude/skills/ existe en un proyecto instalado.
+q="$tmp/instalado"
+mkdir "$q"
+bash "$raiz/install.sh" "$q" < /dev/null > /dev/null 2>&1
+while IFS= read -r ruta; do
+  comprobar "existe en un proyecto: $ruta" '[ -e "$q/$ruta" ]'
+done < <(grep -rhoE '\.claude/skills/[a-z-]+/[A-Za-z0-9_./-]*[a-z]' "$q/.claude/skills" --include='*.md' | grep -v '/cfw/' | sort -u)
+
 echo
 if [ "$fallos" -eq 0 ]; then
   echo "$casos casos correctos."

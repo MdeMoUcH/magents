@@ -1,6 +1,6 @@
 ---
 name: php-desarrollo
-description: Método para implementar o corregir código en webs PHP siguiendo el plan del triaje, las convenciones del proyecto y prácticas seguras.
+description: "Solo para el agente `desarrollador` de magents, que ya la lleva cargada: no la uses en una conversación normal, aunque se pida algo parecido. Método para implementar o corregir código en webs PHP siguiendo el plan del triaje, las convenciones del proyecto y prácticas seguras."
 user-invocable: false
 ---
 

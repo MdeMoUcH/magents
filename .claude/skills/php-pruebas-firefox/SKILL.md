@@ -1,6 +1,6 @@
 ---
 name: php-pruebas-firefox
-description: Método para probar una tarea web PHP en Firefox real con el MCP firefox-devtools, verificando cada criterio de aceptación, la consola, la red y los logs de PHP.
+description: "Solo para el agente `probador` de magents, que ya la lleva cargada: no la uses en una conversación normal, aunque se pida algo parecido. Método para probar una tarea web PHP en Firefox real con el MCP firefox-devtools, verificando cada criterio de aceptación, la consola, la red y los logs de PHP."
 user-invocable: false
 ---
 
@@ -45,7 +45,7 @@ Informe, sin más apartados que estos y en pocas líneas cada uno:
 VEREDICTO: LISTO | BLOQUEADO
 ```
 
-Si un criterio no se podrá probar en las condiciones que pide, o hay un riesgo que debe decidir el usuario, el veredicto es `BLOQUEADO`. No bloquees por un método que ya esté aceptado: el de los diálogos de JavaScript de «Herramientas MCP» o los de «Métodos de prueba aceptados» de `proyecto.md`.
+Si un criterio no se podrá probar en las condiciones que pide, o hay un riesgo que debe decidir el usuario, el veredicto es `BLOQUEADO`. No bloquees por un método que ya esté aceptado: los de «Herramientas MCP», los que da por aceptados una skill de dominio que te hayan pasado o los de «Métodos de prueba aceptados» de `proyecto.md`.
 
 Las sondas que pida `triaje.md` (`magents-sonda-<algo>`, `magents_sonda_<algo>` o lo que haya dentro de una carpeta `magents-sonda-<algo>/`) las creas tú y las borras al terminar, también si algo falla. Los cambios temporales aceptados en archivos reales del proyecto los aplica el orquestador antes de lanzarte y los deshace después: comprueba que están aplicados y no los toques ni los deshagas. Si falta uno, `BLOQUEADO`.
 
@@ -136,7 +136,7 @@ Al terminar cada bloque comprueba también:
 
 ## Criterio
 
-Cada criterio se marca `PASA`, `FALLA` o `PARCIAL`. Es `PARCIAL` si la prueba excluye algo que el criterio pide, como funciones, casos o versiones, aunque otro informe lo haya dado por aceptable. Indica exactamente qué queda fuera. Una exclusión o un método previstos en `triaje.md`, aceptados por el usuario según el prompt o en «Métodos de prueba aceptados» de `proyecto.md` no hacen parcial el criterio, pero se anotan en «Sin probar». Una restricción o un método alternativo indicados en el prompt no equivalen a esa aceptación si el prompt no dice que la ha dado el usuario: el criterio queda `PARCIAL`. Lo mismo si amplías un método aceptado, aunque sea dentro de un contenedor desechable (por ejemplo, desactivar una regla de `apache2.conf` que el método no preveía): explica la ampliación para que el usuario la acepte. En un encargo, lo que el prompt presente como decisión del encargo vale como aceptado por el usuario. También es `PARCIAL` si lo comprobaste con menos casos o repeticiones de los que pide, o solo en parte, como un texto leído por encima: si lo que anotas en «Obtenido» o en «Sin probar» deja fuera algo que el criterio pide, no es `PASA`.
+Cada criterio se marca `PASA`, `FALLA` o `PARCIAL`. Es `PARCIAL` si la prueba excluye algo que el criterio pide, como funciones, casos o versiones, aunque otro informe lo haya dado por aceptable. Indica exactamente qué queda fuera. Una exclusión o un método previstos en `triaje.md`, aceptados por el usuario según el prompt, por una skill de dominio o en «Métodos de prueba aceptados» de `proyecto.md` no hacen parcial el criterio, pero se anotan en «Sin probar». Una restricción o un método alternativo indicados en el prompt no equivalen a esa aceptación si el prompt no dice que la ha dado el usuario: el criterio queda `PARCIAL`. Lo mismo si amplías un método aceptado, aunque sea dentro de un contenedor desechable (por ejemplo, desactivar una regla de `apache2.conf` que el método no preveía): explica la ampliación para que el usuario la acepte. En un encargo, lo que el prompt presente como decisión del encargo vale como aceptado por el usuario. También es `PARCIAL` si lo comprobaste con menos casos o repeticiones de los que pide, o solo en parte, como un texto leído por encima: si lo que anotas en «Obtenido» o en «Sin probar» deja fuera algo que el criterio pide, no es `PASA`.
 
 - `APROBADO`: **todos** los criterios se han ejecutado y están en `PASA`, sin errores nuevos.
 - `RECHAZADO`: algún criterio está en `FALLA`, o hay un error causado por el cambio. Los errores que ya existían se anotan, sin bloquear.

@@ -48,7 +48,7 @@ No hay consulta. Cada apartado de `triaje.md` se resuelve así:
 | «Pendiente del usuario» | Se anota en el registro; no se aplica |
 | «Borrados» | Ninguno: vuelve al triaje para que rehaga el plan sin ellos; si no puede, `BLOQUEADO` |
 | «Discrepancias con .magents/proyecto.md» | No se corrige nada: atasco |
-| «Necesidades de prueba» con un método no aceptado, un cambio de datos o un cambio temporal | Se acepta solo para esta tarea, si se deshace al terminar (`reiniciar-bd.sh`, el valor anterior anotado, o «Cambios temporales» de `casos.md`). No se añade a «Métodos de prueba aceptados». Si no se puede deshacer, atasco |
+| «Necesidades de prueba» con un método no aceptado (ni en `proyecto.md` ni en una skill de dominio), un cambio de datos o un cambio temporal | Se acepta solo para esta tarea, si se deshace al terminar (`reiniciar-bd.sh`, el valor anterior anotado, o «Cambios temporales» de `casos.md`). No se añade a «Métodos de prueba aceptados». Si no se puede deshacer, atasco |
 
 **Tareas menores**: según «Tareas menores» de `proyecto.md`: con `sí`, se omite lo que proponga el triaje; con `no`, `preguntar` o nada, no se omite nada.
 

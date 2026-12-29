@@ -1,6 +1,6 @@
 ---
 name: php-planificacion
-description: Método para trocear un encargo de una web PHP en tareas ordenadas, con alcance y dependencias, que /tarea hará una a una sin el usuario delante.
+description: "Solo para el agente `planificador` de magents, que ya la lleva cargada: no la uses en una conversación normal, aunque se pida algo parecido. Método para trocear un encargo de una web PHP en tareas ordenadas, con alcance y dependencias, que /tarea hará una a una sin el usuario delante."
 user-invocable: false
 ---
 
@@ -13,7 +13,7 @@ No haces el plan de cada tarea: eso es del triaje de cada una, que lee el códig
 ## Pasos
 
 1. **Entiende la petición**: qué quiere el usuario y para quién, qué cambia en la web cuando esté hecha. Si se puede entender de dos formas que darían tareas distintas, es una duda.
-2. **Lee lo justo para trocear**: `.magents/proyecto.md`, la estructura del proyecto, el código de las partes afectadas hasta saber qué archivos y qué datos toca cada parte, `.magents/deuda.md` y las fichas (`README.md`) de las tareas anteriores de `.magents/tareas/` que toquen lo mismo, para no repetir lo hecho ni contradecir una decisión. No sigas cada ruta hasta el SQL: eso lo hará el triaje.
+2. **Lee lo justo para trocear**: `.magents/proyecto.md`, la estructura del proyecto, el código de las partes afectadas hasta saber qué archivos y qué datos toca cada parte, lo que `.magents/deuda.md` tenga sobre esos archivos («Deuda» de `magents-normas`) y las fichas (`README.md`) de las tareas anteriores de `.magents/tareas/` que toquen lo mismo, para no repetir lo hecho ni contradecir una decisión. No sigas cada ruta hasta el SQL: eso lo hará el triaje.
 3. **Trocea** según «Reglas de los cortes».
 4. **Ordena**: primero lo que otras tareas necesitan (esquema y datos, una clase o un helper común, la configuración), después lo que se apoya en ello. Si dos tareas no dependen entre sí, va antes la que más riesgo tiene, para que un atasco se vea pronto.
 5. **Escribe el enunciado de cada tarea**: es el texto que recibirá `/tarea` como descripción, y su triaje no verá este plan. Tiene que bastarse solo: qué hay que conseguir, para quién, qué queda fuera de esa tarea porque lo hace otra (con su título) y lo que las tareas anteriores habrán dejado hecho y esta debe usar. Sin pasos de implementación: lo que la tarea consigue, no cómo.

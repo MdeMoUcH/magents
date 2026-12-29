@@ -23,7 +23,7 @@ triaje → entorno → desarrollador → revisor-codigo → revisor-seguridad �
 
 Salvo a `desarrollador`, el hook solo deja escribir a los agentes dentro de `.magents/`, también desde Bash, y en archivos de sonda llamados `magents-sonda-<algo>` o `magents_sonda_<algo>` (este, para que valga como clase PHP o página), o dentro de una carpeta de sonda con ese nombre, que borran al terminar. Todos los agentes usan el modelo de la sesión. Para fijar otro en uno, añade `model:` a su definición en `.claude/agents/`; una reinstalación la vuelve a quitar.
 
-La skill `/tarea` coordina el flujo y `magents-normas` reúne las normas comunes de git, carpeta y Docker. Tras un rechazo vuelve a desarrollo y repite las tres verificaciones en orden: las pruebas, completas; las dos revisiones, solo sobre lo que ha cambiado desde la iteración que ya revisaron y lo que eso afecta, con el delta que deja `guardar-iteracion.sh` en `informes/`. Para en dos casos: si hay una duda para ti, o si no converge (5 iteraciones o el mismo problema dos veces seguidas). Las iteraciones que abres tú para aplicar sugerencias de las revisiones no cuentan para ese límite.
+La skill `/tarea` coordina el flujo y `magents-normas` reúne las normas comunes de git, carpeta y Docker. Tras un rechazo vuelve a desarrollo y repite las tres verificaciones en orden: las pruebas, completas; las dos revisiones, solo sobre lo que ha cambiado desde la iteración que ya revisaron y lo que eso afecta, con el delta que deja `guardar-iteracion.sh` en `informes/`. La de seguridad, una vez aprobada, no se repite si la revisión de código confirma que lo cambiado desde entonces no toca entradas, permisos, datos, peticiones ni configuración. Para en dos casos: si hay una duda para ti, o si no converge (5 iteraciones o el mismo problema dos veces seguidas). Las iteraciones que abres tú para aplicar sugerencias de las revisiones no cuentan para ese límite.
 
 Para que una tarea no deje deuda que obligue a lanzar otra, el triaje busca el mismo problema en otros sitios y las consecuencias del cambio, y lo incluye en el plan o te lo enseña antes de desarrollar como «Fuera de alcance». Todo lo que el triaje deja para ti, sean dudas, fuera de alcance, borrados, discrepancias con `proyecto.md` o métodos de prueba nuevos, llega en una sola consulta. Las revisiones separan lo no bloqueante en tres grupos:
 - «Del cambio»: lo que la tarea deja a medias. `/tarea` recomienda hacerlo en la misma tarea.
@@ -34,7 +34,7 @@ Una tarea que solo cambia textos, estilos, comentarios o documentación puede ah
 
 Las iteraciones que abres tú sin que haya un rechazo, para aplicar sugerencias o documentación pendiente, cuestan menos que las demás. Si solo cambian documentación, las revisa solo la revisión de código, sin seguridad ni pruebas, salvo que el cambio toque permisos, credenciales, configuración o comandos. Tras ellas solo se te pregunta por lo «del cambio», no por sugerencias nuevas, y `documentador` actualiza lo que ya escribió en vez de rehacerlo.
 
-Lo que quede pendiente, ya sean preexistentes, cosas aplazadas o documentación, lo recoge `documentador` en `.magents/deuda.md`, con un id, su gravedad y su origen, y lo cierra cuando una tarea lo resuelve. Puedes pedir varios puntos en una sola tarea, por ejemplo `/tarea resuelve D003 y D007`.
+Lo que quede pendiente, ya sean preexistentes, cosas aplazadas o documentación, lo recoge `documentador` en `.magents/deuda.md`, con un id, su gravedad y su origen, y lo pasa a `.magents/deuda-cerrada.md` cuando una tarea lo resuelve. Cada punto es una o dos frases: el detalle está en el informe de origen. Puedes pedir varios puntos en una sola tarea, por ejemplo `/tarea resuelve D003 y D007`.
 
 Al terminar, los cambios quedan **sin confirmar** en el proyecto, con un resumen y un mensaje de commit recomendado. Los commits los haces tú: los agentes solo usan git para consultar y no hacen despliegues.
 
@@ -108,7 +108,7 @@ La skill `threejs` se instala siempre y la activa el triaje cuando la tarea pide
 
 - **three.js va en una copia local**, `js/vendor/three/<versión>/`, con un import map y una sola versión por proyecto. Los agentes no tienen red: si falta, el triaje te deja la orden para descargarla.
 - **Modelos y texturas** en `img/3d/`, que pones tú o se generan por código, con el origen y la licencia de los de terceros en `img/3d/LICENCIAS.md`.
-- **Cada escena es un módulo** con `crear()` y `destruir()`, con contenido alternativo sin WebGL. Las pruebas comprueban presupuestos de peso, triángulos y dibujados que fija el triaje, las fugas de memoria y el caso sin WebGL desde una página sonda, sin añadir código de pruebas a la web. El rendimiento en un móvil real no se prueba: queda como riesgo.
+- **Cada escena es un módulo** con `crear()` y `destruir()`, con contenido alternativo sin WebGL. Las pruebas comprueban presupuestos de peso, triángulos y dibujados que fija el triaje, las fugas de memoria y el caso sin WebGL desde una página sonda, sin añadir código de pruebas a la web. La sonda y un cargador para ejecutar las escenas en Node vienen con la skill, en `herramientas/`. El rendimiento en un móvil real no se prueba: queda como riesgo.
 
 ### Encargos desatendidos
 
@@ -140,7 +140,7 @@ Mantiene los límites de siempre: nada en producción ni en `.claude/`, sin red,
 .magents/scripts/comprobar-entorno.sh   # Busca fallos de estructura y muestra el estado, sin arrancar ni cambiar nada
 ```
 
-`guardar-iteracion.sh` y `probar-migracion.sh` son de uso interno de `/tarea`, `copia-base.sh`, de `/encargo`, y `ocultar-siembra.sh`, de `/calibrar`; no aparecen en el menú. Las pruebas de `guardar-bd.sh`, `reiniciar-bd.sh`, `restaurar-bd.sh` y `probar-migracion.sh`, con `docker` y el cliente de la BD simulados: `.claude/skills/php-preparacion/plantillas/scripts/bd.test.sh`; las de `copia-base.sh`, sobre repositorios de prueba: `copia-base.test.sh`, en la misma carpeta; y las de `copiar-revision.sh` y los argumentos de los scripts, `scripts.test.sh`.
+`guardar-iteracion.sh` y `probar-migracion.sh` son de uso interno de `/tarea`, `copia-base.sh`, de `/encargo`, y `ocultar-siembra.sh`, de `/calibrar`; no aparecen en el menú. Las pruebas de `guardar-bd.sh`, `reiniciar-bd.sh`, `restaurar-bd.sh` y `probar-migracion.sh`, con `docker` y el cliente de la BD simulados: `.claude/skills/php-preparacion/plantillas/scripts/bd.test.sh`; las de `copia-base.sh`, sobre repositorios de prueba: `copia-base.test.sh`, en la misma carpeta; y las de `copiar-revision.sh` y los argumentos de los scripts, `scripts.test.sh`, que también prueba el cargador de `threejs`.
 
 Lo que puede perder algo pide confirmación, tanto desde `menu.sh` como lanzado a mano: `reiniciar-bd.sh`, `restaurar-bd.sh` y `copiar-revision.sh` siempre, e `iniciar.sh` y `parar.sh` si el entorno está en marcha, porque se pierden los logs y temporales de los contenedores. Sin terminal o dentro de Claude Code no pregunta, para que los agentes no se queden esperando; esto incluye los comandos `!` de Claude Code. Para no preguntar en un uso propio, define `MAGENTS_CONFIRMADO=1`. Un script añade esa confirmación con una línea `# menu: confirmar: <motivo>` o `# menu: confirmar-si-en-marcha: <motivo>` y cargando `confirmar.sh`, y su descripción sale de la línea 2. En una terminal, los scripts e `install.sh` muestran una cabecera, que se omite para agentes y tuberías. El color sigue la misma regla: morado para el logo, verde para lo correcto, rojo para los errores y amarillo para lo que requiere atención. `NO_COLOR=1` lo desactiva.
 
@@ -210,7 +210,7 @@ Por defecto añade `diffs/<id>.diff` por tarea: de su commit base a la base de l
 | `.magents/tareas/<id>/anexos/` | Cualquier otra información | No |
 | `.magents/decisiones/` | Decisiones de arquitectura | No |
 | `.magents/CHANGELOG.md` | Historial de cambios | No |
-| `.magents/deuda.md` | Deuda pendiente del proyecto, abierta y cerrada, con id, gravedad y origen | No |
+| `.magents/deuda.md`, `.magents/deuda-cerrada.md` | Deuda del proyecto, pendiente y resuelta, con id, gravedad y origen | No |
 | `.magents/proyecto.md` | Configuración del entorno | No |
 | `.magents/entorno/` | Configuración de Docker local | No |
 | `.magents/scripts/` | Scripts para iniciar, parar, comprobar y restablecer el entorno, y para copiar lo necesario para una revisión | No |

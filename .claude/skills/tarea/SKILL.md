@@ -32,9 +32,9 @@ triaje → entorno → desarrollador → revisor-codigo → revisor-seguridad �
                         └──── RECHAZADO ──┴─────────────────┴───────────────┘
 ```
 
-- Tras cualquier rechazo se vuelve a `desarrollador` y después se repiten **las tres verificaciones en orden**, porque un arreglo puede romper lo ya aprobado. Las revisiones son incrementales desde la segunda vez; las pruebas, siempre completas.
+- Tras cualquier rechazo se vuelve a `desarrollador` y después se repiten **las tres verificaciones en orden**, porque un arreglo puede romper lo ya aprobado. Las revisiones son incrementales desde la segunda vez, y la de seguridad no se repite si se cumple «Seguridad que no se repite» del paso 5; las pruebas, siempre completas.
 - Lanza cada verificación al terminar la anterior, nunca a la vez: si una rechaza, el trabajo de las siguientes se pierde.
-- **Nunca** te saltes una fase, salvo la comprobación de entorno en el caso que indica el paso 3, lo que se omita según «Tareas menores» del paso 2 y lo que indica «Iteraciones por decisión del usuario» para las que solo cambian documentación, ni des por aprobada una verificación que no se haya ejecutado, ni apliques tú los arreglos.
+- **Nunca** te saltes una fase, salvo la comprobación de entorno en el caso que indica el paso 3, lo que se omita según «Tareas menores» del paso 2, «Seguridad que no se repite» del paso 5 y lo que indica «Iteraciones por decisión del usuario» para las que solo cambian documentación, ni des por aprobada una verificación que no se haya ejecutado, ni apliques tú los arreglos.
 - Las acciones de producción están fuera del flujo salvo que el usuario las pida.
 
 ## Cómo lanzar cada fase
@@ -129,7 +129,7 @@ Lanza `triaje`. Cuando termine, junta en **una sola consulta** con AskUserQuesti
 | «Pendiente del usuario» | Nada: enséñale el archivo y el texto, que aplica él cuando quiera | Ningún criterio depende de ello. Si una revisión o las pruebas lo echan en falta, no es un rechazo |
 | «Borrados» | Si se hacen, con la ruta y el motivo de cada uno | Uno que no acepte vuelve al triaje, para que cambie el plan |
 | «Discrepancias con .magents/proyecto.md» | Qué se corrige en la configuración o el entorno | «Corrección de entorno» de `casos.md`, antes del paso 3 |
-| «Necesidades de prueba» con un método que no esté en «Métodos de prueba aceptados» de `proyecto.md`, o que cambien datos o archivos | Si lo acepta, y si vale solo para esta tarea o también para las siguientes | Anótalo en el historial y pásalo a `probador` y a `desarrollador` indicando que lo ha aceptado el usuario. Si vale para las siguientes, añádelo a «Métodos de prueba aceptados». Un «Cambio temporal» en un archivo real lo aplicas y lo deshaces tú: «Cambios temporales» de `casos.md` |
+| «Necesidades de prueba» con un método que no esté en «Métodos de prueba aceptados» de `proyecto.md` ni en los que da por aceptados una skill de dominio, o que cambien datos o archivos | Si lo acepta, y si vale solo para esta tarea o también para las siguientes | Anótalo en el historial y pásalo a `probador` y a `desarrollador` indicando que lo ha aceptado el usuario. Si vale para las siguientes, añádelo a «Métodos de prueba aceptados». Un «Cambio temporal» en un archivo real lo aplicas y lo deshaces tú: «Cambios temporales» de `casos.md` |
 
 Con `DUDAS`, añade a la misma consulta lo que el informe ya traiga de los demás apartados, para que el triaje reciba todas las respuestas de una vez. Lo que vuelve al triaje se le pasa como indica «Veredictos». Cuando devuelva `LISTO`, pregunta solo por lo que sea nuevo respecto a lo ya respondido.
 
@@ -153,6 +153,8 @@ Lanza `revisor-codigo` y, si aprueba, `revisor-seguridad`. Si esa fase ya revis�
 
 Si se omite alguna verificación por tarea menor, indícaselo a `revisor-codigo` y lee «Verificaciones omitidas» de su informe en cada iteración: con «Condición cumplida», anota en el historial «Seguridad: omitida, tarea menor» o «Pruebas: omitidas, tarea menor» y no lances esa fase; con «No se cumple», anótalo y lánzala como siempre, también la comprobación de entorno si se trataba de las pruebas.
 
+**Seguridad que no se repite:** si `revisor-seguridad` ya aprobó una iteración `m` de esta tarea y no es él quien ha rechazado después, pasa a `revisor-codigo` también `informes/delta-<m>-<n>.diff`, con la `m` de esa última auditoría aprobada aunque la suya sea otra, y pídele que diga en «Verificaciones omitidas» si se cumple la condición de «Seguridad que no se repite» de su skill. Con «Condición cumplida», anota en el historial «Seguridad: no se repite, el delta desde la iteración <m> no la toca» y sigue. Con «No se cumple», o si falta el delta o la respuesta, lánzala como siempre. La primera auditoría se hace siempre, salvo tarea menor.
+
 **Sugerencias:** cuando termine la última revisión y antes de las pruebas, no tras cada revisión, enseña al usuario lo no bloqueante de las dos revisiones, en tres grupos:
 
 - «Del cambio»: recomienda hacerlo ahora, porque si no se convierte en otra tarea.
@@ -163,7 +165,7 @@ Si no hay nada en ningún grupo, sigue sin preguntar. Si lo hay, pregúntale con
 
 ### 6. Pruebas
 
-Crea la carpeta de evidencia antes de lanzar `probador`. Si hay cambios temporales aceptados, aplícalos justo antes de cada `probador`, también el de la comprobación de entorno, y deshazlos en cuanto termine, sea cual sea su veredicto («Cambios temporales» de `casos.md`): así no entran en el código de ninguna iteración ni en las revisiones. Si ya tiene contenido de una ejecución anterior, usa una nueva con sufijo (`capturas/<n>-2/`). Tras un `RECHAZADO` hay iteración nueva y se prueba todo. Para un corte, un `BLOQUEADO` o un criterio `PARCIAL`, sigue «Pruebas interrumpidas o parciales» de `casos.md`.
+Crea la carpeta de evidencia (`capturas/<n>/`) antes de lanzar `probador`. Si esa carpeta ya tiene contenido de una ejecución anterior, usa una nueva con sufijo (`capturas/<n>-2/`). Si hay cambios temporales aceptados, aplícalos justo antes de cada `probador`, también el de la comprobación de entorno, y deshazlos en cuanto termine, sea cual sea su veredicto («Cambios temporales» de `casos.md`): así no entran en el código de ninguna iteración ni en las revisiones. Tras un `RECHAZADO` hay iteración nueva y se prueba todo. Para un corte, un `BLOQUEADO` o un criterio `PARCIAL`, sigue «Pruebas interrumpidas o parciales» de `casos.md`.
 
 ### Correcciones de textos
 
@@ -195,7 +197,7 @@ Son las que se abren sin rechazo, para aplicar sugerencias o documentación pend
 
 **Versión estable:** si el flujo se completó y existe `.magents/scripts/estable.sh`, ejecuta `.magents/scripts/estable.sh publicar <NNNN>` después de restaurar la BD, sin cambios temporales ni sondas en el código. Copia la web a la que el usuario abre desde su red de casa; está autorizado y no es producción. Si la estable tiene BD propia, le aplica los `.sql` de `despliegue/`: si al restaurar la BD del usuario no los aplicaste todos, añade al final del comando las rutas de los que sí. Si sale con error, sigue sirviéndose la versión anterior y los `.sql` quedan pendientes para la próxima publicación: no lo reintentes ni lo arregles, anótalo en el historial y dilo en el resumen; la tarea queda cerrada igual. Si el flujo no se completó, no publiques. Es del orquestador: ningún subagente lo ejecuta. Di en el resumen qué versión ha quedado y su dirección.
 
-Resume al usuario: qué se hizo, archivos cambiados, número de iteraciones y motivos de los rechazos, evidencia de las pruebas, verificaciones omitidas por tarea menor, cambios de entorno que también pueda necesitar producción, riesgos preexistentes detectados, los ids de `.magents/deuda.md` que se han abierto y cerrado, y dónde está la documentación. Indica que los cambios están sin confirmar. Si el flujo terminó sin completarse, dilo de forma explícita y no recomiendes ningún commit.
+Resume al usuario: qué se hizo, archivos cambiados, número de iteraciones y motivos de los rechazos, evidencia de las pruebas, verificaciones omitidas por tarea menor, iteraciones en las que la seguridad no se repitió, cambios de entorno que también pueda necesitar producción, riesgos preexistentes detectados, los ids de `.magents/deuda.md` que se han abierto y cerrado, y dónde está la documentación. Indica que los cambios están sin confirmar. Si el flujo terminó sin completarse, dilo de forma explícita y no recomiendes ningún commit.
 
 Si el flujo se completó, borra `.magents/tareas/<id>/iteraciones/` y cierra con estos dos apartados, basados en `git diff <commit-base>` y `git status --porcelain` y sin incluir los cambios previos anotados en `estado.md` y `informes/cambios-previos.diff`:
 

@@ -1,6 +1,6 @@
 ---
 name: php-revision-seguridad
-description: Método para auditar la seguridad del código PHP generado siguiendo el flujo de datos desde las entradas hasta los puntos peligrosos, con veredicto APROBADO o RECHAZADO.
+description: "Solo para el agente `revisor-seguridad` de magents, que ya la lleva cargada: no la uses en una conversación normal, aunque se pida algo parecido. Método para auditar la seguridad del código PHP generado siguiendo el flujo de datos desde las entradas hasta los puntos peligrosos, con veredicto APROBADO o RECHAZADO."
 user-invocable: false
 ---
 

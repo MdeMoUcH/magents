@@ -1,0 +1,49 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Sonda 3D de magents</title>
+<!-- Se copia como magents-sonda-3d.html en la raíz servida por la web y se borra al terminar.
+     ?pagina=<página que carga la escena>&modulo=<módulo de la escena>[&sin-webgl][&reducir]
+     El import map es el de esa página: no hay que copiarlo a mano. Cuando window.sonda.lista es true, se puede usar. -->
+<div id="escena" style="width: 800px; height: 600px"></div>
+<script>
+(async () => {
+	const p = new URLSearchParams(location.search);
+	window.sonda = { lista: false, error: null, contenedor: document.getElementById('escena') };
+	try {
+		if (p.has('sin-webgl')) {
+			const original = HTMLCanvasElement.prototype.getContext;
+			HTMLCanvasElement.prototype.getContext = function (tipo, ...resto) {
+				return /webgl/.test(tipo) ? null : original.call(this, tipo, ...resto);
+			};
+		}
+		if (p.has('reducir')) {
+			const original = window.matchMedia.bind(window);
+			window.matchMedia = q => /prefers-reduced-motion:\s*reduce/.test(q)
+				? Object.assign(new EventTarget(), { matches: true, media: q, addListener() {}, removeListener() {} })
+				: original(q);
+		}
+		// Un evento simulado no tiene un puntero real que capturar.
+		Element.prototype.setPointerCapture = function () {};
+		const pagina = new URL(p.get('pagina') || './', location.href);
+		const modulo = new URL(p.get('modulo') || '', location.href);
+		if (pagina.origin !== location.origin || modulo.origin !== location.origin) throw new Error('solo páginas y módulos de esta web');
+		const respuesta = await fetch(pagina);
+		const html = new DOMParser().parseFromString(await respuesta.text(), 'text/html');
+		const original = html.querySelector('script[type="importmap"]');
+		if (!original) throw new Error(`${respuesta.url} no tiene import map (HTTP ${respuesta.status})`);
+		// Sus rutas son relativas a aquella página, no a esta.
+		const base = new URL(html.querySelector('base')?.getAttribute('href') || '', respuesta.url);
+		const mapa = JSON.parse(original.textContent);
+		for (const [k, v] of Object.entries(mapa.imports ?? {})) mapa.imports[k] = new URL(v, base).href;
+		const s = document.createElement('script');
+		s.type = 'importmap';
+		s.textContent = JSON.stringify(mapa);
+		document.head.append(s);
+		// Con import dinámico, para que lo anterior vaya antes que three.js.
+		Object.assign(window.sonda, await import(modulo.href), { lista: true });
+	} catch (e) {
+		window.sonda.error = String(e);
+		console.error('sonda 3D:', e);
+	}
+})();
+</script>

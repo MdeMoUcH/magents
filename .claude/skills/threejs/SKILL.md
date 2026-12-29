@@ -6,7 +6,7 @@ user-invocable: false
 
 # Experiencias 3D con three.js
 
-La lee cada fase solo si «Skills de dominio» de `triaje.md` dice `threejs`, y solo su apartado más «Base común». En lo que trata, manda sobre lo general de cada fase.
+La lee cada fase solo si «Skills de dominio» de `triaje.md` dice `threejs`, y solo su apartado más «Base común», «Métodos de prueba aceptados» y «En Node». En lo que trata, manda sobre lo general de cada fase.
 
 Lo que hunde una escena 3D en una web casi nunca se ve leyendo el código como siempre: memoria que no se libera, un modelo que pesa demasiado para un móvil, una página en blanco sin WebGL o una animación que gasta batería sin que nadie la vea. Esta skill existe para que cada fase lo mire.
 
@@ -67,6 +67,28 @@ Lo que hunde una escena 3D en una web casi nunca se ve leyendo el código como s
   | Dibujados por fotograma (`renderer.info.render.calls`) | 20 | 100 |
   | Lado mayor de una textura | 1024 px | 2048 px |
 
+## Métodos de prueba aceptados
+
+Sirven en cualquier tarea con esta skill, sin preguntar al usuario ni anotarlos como decisión de un encargo, y no dejan un criterio en `PARCIAL`. Di en «Sin probar» lo que no cubren, como un aparato real:
+
+- La página sonda de `herramientas/sonda.html`, con sus opciones `sin-webgl` y `reducir`.
+- Eventos de puntero, teclado, rueda y toque enviados con `evaluate_script` al `canvas` o a la ventana, y un mando o unas gafas simulados sustituyendo `navigator.getGamepads` o `navigator.xr` en la página, sin tocar el código de la web.
+- Ejecutar en Node módulos de la escena con `herramientas/cargador.mjs` («En Node»).
+
+Cualquier otro, como cambiar un archivo de la web, sigue pidiéndose en «Necesidades de prueba».
+
+## En Node
+
+Para comprobar cálculos, estados, recuentos o fugas sin abrir el navegador, con el `node` del equipo. No escribas otro cargador:
+
+```bash
+node --import ./.claude/skills/threejs/herramientas/cargador.mjs .magents/tareas/<id>/tmp/prueba.mjs
+```
+
+Se ejecuta desde la raíz del proyecto. `three` y `three/addons/` salen de la copia local y el DOM es mínimo, con un contenedor de 800 × 600. `WebGLRenderer` no dibuja: cuenta triángulos, llamadas, geometrías y texturas en `info`, sin descontar lo que queda fuera de cámara. Tu script importa el módulo de la escena y tiene `magents`: `fotograma(ms)` avanza la animación, `escuchas()` lista los listeners y observadores vivos y `animando()` dice cuántos bucles siguen. `SIN_WEBGL=1` delante simula un equipo sin WebGL, y `RAIZ_WEB=<carpeta>` usa el three.js y el código de otra copia, como la de antes de la tarea. Si a la escena le falta algo del DOM, añádelo en tu script, no en la skill.
+
+No sustituye a Firefox: no hay imagen, ni sombreadores, ni rendimiento. Lo que se ve, los errores de WebGL y los presupuestos se comprueban en el navegador.
+
 ## Por tipo
 
 - **Visor de un modelo**: cámara y controles (`OrbitControls`) con límites, para que no se pierda el modelo ni se entre en él; luces o entorno que lo dejen legible; carga progresiva con un póster mientras tanto.
@@ -81,7 +103,7 @@ Lo que hunde una escena 3D en una web casi nunca se ve leyendo el código como s
 - **Copia**: comprueba que existe y su versión, y que están los complementos que el plan usa con sus dependencias. Si falta algo, ponlo en «Pendiente del usuario» con la orden exacta de «Copia local de three.js», y di en «Necesidades de prueba» que sin ella no se puede probar. Si el proyecto ya usa otra versión, se usa esa.
 - **Recursos**: cada archivo de `img/3d/` que use el plan existe (`ls -l`), con su peso, y con su línea en `img/3d/LICENCIAS.md` si es de terceros. Lo que falte va en «Pendiente del usuario»; un recurso sin licencia anotada, en «Dudas». Si se puede generar por código sin perder lo que la tarea pide, propónlo como supuesto.
 - **Plan**: el tipo de experiencia, el módulo de cada escena con su ruta, los presupuestos y qué se muestra sin WebGL. Los criterios incluyen siempre: se ve en escritorio y en móvil; la consola sin errores ni avisos de WebGL; los presupuestos; sin WebGL sale el contenido alternativo; `destruir()` libera todo; y «reducir movimiento» si hay animación.
-- **Necesidades de prueba**: la página sonda de «Pruebas», con su ruta (`magents-sonda-3d.html`, o dentro de una carpeta sonda si hace falta más), la ruta del módulo y el import map de la web.
+- **Necesidades de prueba**: la página sonda de «Pruebas» (`magents-sonda-3d.html`), con la página y el módulo que hay que pasarle. No pidas permiso para los métodos de «Métodos de prueba aceptados» de esta skill.
 
 ## Desarrollo
 
@@ -116,29 +138,12 @@ Lo de siempre, más esto. No midas fotogramas por segundo: dependen de la tarjet
 1. **WebGL**: anota en `progreso.md` si hay WebGL 2 y qué tarjeta usa Firefox (`evaluate_script`: `const gl = document.createElement('canvas').getContext('webgl2'); return gl ? gl.getParameter(gl.RENDERER) : 'sin WebGL 2'`). Si pinta por software, dilo en el informe: lo visual vale, el rendimiento no.
 2. **En la web**: captura en escritorio y en móvil (`set_viewport_size`); la escena se ve y no tapa el contenido; consola sin errores ni avisos de WebGL; en la red, el peso de cada recurso 3D frente al presupuesto. Las capturas de una escena animada no se repiten igual: se comparan mirándolas.
 3. **Interacción**: con `evaluate_script`, eventos de puntero sobre el `canvas` (`pointerdown`, `pointermove`, `pointerup` con `clientX`/`clientY` dentro de él) o de teclado, y captura antes y después. Si los controles llaman a `setPointerCapture`, un evento simulado puede fallar: prueba en la página sonda, que lo anula, y dilo en el informe.
-4. **En la página sonda**, que creas y borras tú («Temporales» de `magents-normas`), en la raíz servida por la web y con el import map de la web:
-   ```html
-   <!doctype html>
-   <meta charset="utf-8">
-   <title>Sonda 3D</title>
-   <script type="importmap">(el mismo de la web)</script>
-   <div id="escena" style="width: 800px; height: 600px"></div>
-   <script type="module">
-   	if (location.search.includes('sin-webgl')) {
-   		const original = HTMLCanvasElement.prototype.getContext;
-   		HTMLCanvasElement.prototype.getContext = function (tipo, ...resto) {
-   			return /webgl/.test(tipo) ? null : original.call(this, tipo, ...resto);
-   		};
-   	}
-   	Element.prototype.setPointerCapture = function () {};
-   	// Con import dinámico, para que lo anterior vaya antes que three.js.
-   	const { crear } = await import('<ruta del módulo de la escena>');
-   	window.sonda = { crear, contenedor: document.getElementById('escena') };
-   </script>
-   ```
+4. **En la página sonda**, que creas y borras tú («Temporales» de `magents-normas`). No la escribas: cópiala con `cp .claude/skills/threejs/herramientas/sonda.html magents-sonda-3d.html`, en la raíz servida por la web, y ábrela así, con rutas relativas a ella:
+   `magents-sonda-3d.html?pagina=<página que carga la escena>&modulo=<ruta del módulo de la escena>`
+   Usa el import map de esa página y anula `setPointerCapture`. Está lista cuando `sonda.lista` es `true`; si no carga, el motivo está en `sonda.error`. Deja a mano `sonda.contenedor` y lo que exporta el módulo (`sonda.crear`).
    - **Presupuestos**: `const e = sonda.crear(sonda.contenedor)`, espera un segundo y lee `e.renderer.info.render.triangles` y `.calls` (son del último fotograma) y `e.renderer.info.memory`.
    - **Fugas**: `e.destruir()` y comprueba que `e.renderer.info.memory.geometries` y `.textures` quedan a 0 y que no queda `canvas` en el contenedor. Repite crear y destruir tres veces: ni la memoria ni los avisos de la consola pueden crecer (un aviso de demasiados contextos WebGL es un fallo).
-   - **Sin WebGL**: con `?sin-webgl`, `crear()` devuelve `renderer: null`, el contenedor muestra el contenido alternativo y la consola no tiene errores.
-5. **Reducir movimiento**, si hay animación: no se puede activar en el navegador desde el MCP. Comprueba en el código que se lee `prefers-reduced-motion` y, en la sonda, sustituyendo `matchMedia` antes del import como en el caso sin WebGL, que no hay animación automática.
+   - **Sin WebGL**: añadiendo `&sin-webgl` a la dirección, `crear()` devuelve `renderer: null`, el contenedor muestra el contenido alternativo y la consola no tiene errores.
+5. **Reducir movimiento**, si hay animación: no se puede activar en el navegador desde el MCP. Comprueba en el código que se lee `prefers-reduced-motion` y, en la sonda, añadiendo `&reducir` a la dirección, que no hay animación automática.
 
 Lo que no se puede probar aquí, como el rendimiento en un móvil real, va en «Riesgos» del informe.

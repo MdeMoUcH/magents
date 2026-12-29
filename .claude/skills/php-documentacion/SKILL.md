@@ -1,6 +1,6 @@
 ---
 name: php-documentacion
-description: Método para documentar las decisiones tomadas y los cambios realizados en una tarea PHP ya aprobada, basándose en los informes de cada fase y el diff real.
+description: "Solo para el agente `documentador` de magents, que ya la lleva cargada: no la uses en una conversación normal, aunque se pida algo parecido. Método para documentar las decisiones tomadas y los cambios realizados en una tarea PHP ya aprobada, basándose en los informes de cada fase y el diff real."
 user-invocable: false
 ---
 
@@ -45,12 +45,19 @@ Solo dentro de `.magents/`, que git ignora. No modifiques `informes/` ni `despli
    # Deuda pendiente
    ## Abierta
    | Id | Gravedad | Tipo | Dónde | Qué | Origen |
-   ## Cerrada
+   ```
+
+   Lo cerrado va en `.magents/deuda-cerrada.md`, para que la lista abierta siga siendo manejable:
+
+   ```markdown
+   # Deuda cerrada
    | Id | Qué | Cerrada por | Fecha |
    ```
 
-   - **Añade** a «Abierta» los preexistentes de las revisiones, lo «del cambio» que el usuario haya aplazado según el historial de `estado.md`, lo de «Fuera de alcance» de `triaje.md` que no se haya hecho y la documentación del proyecto pendiente. Cada punto lleva un id nuevo (`D001`, `D002`…, siguiendo el mayor que exista), la gravedad (alta, media o baja), el tipo (seguridad, código o documentación), `ruta:línea`, una frase y la tarea e informe de origen. Antes, comprueba que no esté ya, aunque con otras palabras. Los endurecimientos y las sugerencias sin escenario de fallo no entran.
-   - **Cierra** lo que esta tarea resuelve: compruébalo en el diff y en el código actual, y muévelo a «Cerrada» con la tarea y la fecha. Si solo lo resuelve en parte, déjalo abierto y corrige la frase.
+   Si `deuda.md` aún tiene un apartado «## Cerrada», pasa sus filas al archivo nuevo, comprueba que no falta ninguna y quita el apartado.
+
+   - **Añade** a «Abierta» los preexistentes de las revisiones, lo «del cambio» que el usuario haya aplazado según el historial de `estado.md`, lo de «Fuera de alcance» de `triaje.md` que no se haya hecho y la documentación del proyecto pendiente. Cada punto lleva un id nuevo (`D001`, `D002`…, siguiendo el mayor de los dos archivos: `grep -hoE '^\| D[0-9]+' .magents/deuda.md .magents/deuda-cerrada.md 2>/dev/null | sort -V | tail -1`), la gravedad (alta, media o baja), el tipo (seguridad, código o documentación), `ruta:línea`, «Qué» en **una o dos frases, 300 caracteres como mucho** (qué falla y en qué caso), y la tarea e informe de origen. Las medidas, los intentos y las hipótesis se quedan en ese informe: quien lo resuelva lo abrirá. Si tocas una entrada antigua más larga, acórtala, dejando el detalle que no esté en ningún informe en `anexos/` de tu ficha. Antes, comprueba que no esté ya, aunque con otras palabras, buscando por el archivo y no leyendo la lista entera («Deuda» de `magents-normas`). Los endurecimientos y las sugerencias sin escenario de fallo no entran.
+   - **Cierra** lo que esta tarea resuelve: compruébalo en el diff y en el código actual, y muévelo a `deuda-cerrada.md` con la tarea y la fecha. Si solo lo resuelve en parte, déjalo abierto y corrige la frase.
    - **Si no existe**, créalo y recoge también lo que siga abierto en «Riesgos y deuda pendiente» de las fichas anteriores, comprobando cada punto en el código actual. No añadas lo ya resuelto, y marca «sin comprobar» en «Qué» lo que no puedas comprobar.
 
 5. **Encargos del triaje**: lo que «Documentación del proyecto» de `triaje.md` deja para `documentador` (cerrar un punto de la deuda, recoger un riesgo o una decisión en la ficha…) no tiene criterio de aceptación, porque se escribe después de las pruebas. Cúmplelo y di en «Encargos del triaje» de tu informe cómo quedó cada uno; si alguno no se puede cumplir, por ejemplo porque el código no resuelve el punto de la deuda, dilo ahí con el motivo.
@@ -73,7 +80,7 @@ Si el prompt indica que ya documentaste esta tarea y que hay una iteración nuev
 # Documentación
 ## Archivos escritos
 ## Deuda
-(ids añadidos y cerrados en `deuda.md`, o «Sin cambios»)
+(ids añadidos a `deuda.md` y pasados a `deuda-cerrada.md`, o «Sin cambios»)
 ## Encargos del triaje
 («Ninguno», o cada encargo y cómo quedó: hecho, o no hecho y por qué)
 ## Diferencias entre informes y diff
